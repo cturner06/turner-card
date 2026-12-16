@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1620">
 <title>Digital Card</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Digital Card">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -92,7 +99,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 2;
+const BUILD = 4;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -196,10 +203,12 @@ async function publicView(){
       ${c.footer_line ? `<div class="foot">${esc(c.footer_line)}</div>` : ''}
     </main>`;
   $('#save').onclick = saveContact;
-  $('#xchg').onclick = exchangeSheet;
+  $('#xchg').onclick = () => exchangeSheet(false);
   app.querySelectorAll('a.link').forEach(a => a.addEventListener('click', () => track('tap', a.dataset.id)));
   drawQR($('#qr'), url, 216).catch(() => { const b = $('.qrbox'); if(b) b.remove(); });
-  try{ if(!sessionStorage.getItem('cv-' + c.slug)){ sessionStorage.setItem('cv-' + c.slug, '1'); track('view'); } }catch{ track('view'); }
+  let first = true;
+  try{ first = !sessionStorage.getItem('cv-' + c.slug); if(first) sessionStorage.setItem('cv-' + c.slug, '1'); }catch{}
+  if(first){ track('view'); setTimeout(() => { if(sheetEl.hidden) exchangeSheet(true); }, 800); }  // ask for the visitor's info once per visit
 }
 const vesc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
 const oneLine = s => String(s || '').replace(/[\r\n]+/g, ' ');
@@ -230,9 +239,11 @@ async function saveContact(){
   catch{ toast('Could not build the contact file'); }
   b.disabled = false;
 }
-function exchangeSheet(){
+function exchangeSheet(auto){
+  const who = esc((PUB.full_name || '').split(' ')[0] || 'me');
   openSheet(`
-    <h2>Send ${esc((PUB.full_name || '').split(' ')[0] || 'me')} your info</h2>
+    <h2>${auto ? 'Thanks for connecting' : 'Send ' + who + ' your info'}</h2>
+    ${auto ? `<p class="mute" style="margin:0">Share your info so ${who} can follow up with you.</p>` : ''}
     <form id="xf" class="col" novalidate>
       <label class="f">Name<input type="text" name="name" autocomplete="name" maxlength="120" required></label>
       <label class="f">Phone<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label>
@@ -241,7 +252,7 @@ function exchangeSheet(){
       <label class="f">Note (optional)<textarea name="note" maxlength="500" placeholder="What are you looking for?"></textarea></label>
       <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <div class="err" id="xerr" role="alert"></div>
-      <div class="two"><button type="button" class="btn" id="xcancel">Cancel</button><button class="btn pri" id="xsend">Send</button></div>
+      <div class="two"><button type="button" class="btn" id="xcancel">${auto ? 'Not now' : 'Cancel'}</button><button class="btn pri" id="xsend">Send</button></div>
     </form>`);
   $('#xcancel').onclick = closeSheet;
   $('#xf').onsubmit = async e => {
