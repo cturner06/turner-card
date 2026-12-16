@@ -162,7 +162,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 10;
+const BUILD = 11;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -529,7 +529,7 @@ async function loadAll(){
     sb.from('card_contacts').select('*').eq('owner_id', uid).order('met_at', {ascending:false}).limit(2000)]);
   S.people = need(pe) || {full_name:'', goes_by:'', bio:''}; S.items = need(it); S.photos = need(ph); S.cards = need(ca); S.contacts = need(co);
 }
-function draftInfo(){ I = {full_name:S.people.full_name || '', goes_by:S.people.goes_by || '', bio:S.people.bio || '', items:S.items.map(x => ({...x}))}; }
+function draftInfo(){ I = {full_name:S.people.full_name || '', goes_by:S.people.goes_by || '', bio:S.people.bio || '', items:S.items.map(x => ({...x, label:x.label || (x.grp === 'link' ? '' : LABELS[x.grp][0])}))}; }  // a blank label takes the first choice so it matches what the dropdown shows
 function draftCard(){
   const c = cur();
   D = {id:c.id, name:c.name, type:c.type, slug:c.slug, published:!!c.published, headline:c.headline, job_title:c.job_title, company:c.company, location:c.location,
