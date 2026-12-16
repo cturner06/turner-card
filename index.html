@@ -92,7 +92,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 1;
+const BUILD = 2;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -376,7 +376,7 @@ function render(){
   const newCount = S.contacts.filter(c => c.is_new).length;
   app.innerHTML = `
     <div class="top"><h1 style="font-size:20px">${esc(TABS.find(t => t[0] === S.tab)[1])}</h1>
-      <a class="small" href="${esc(cardUrl(S.card.slug))}" target="_blank" rel="noopener">${S.card.published ? 'View card' : 'Not published'}</a></div>
+      <a class="small" id="pubstate" href="${esc(cardUrl(S.card.slug))}" target="_blank" rel="noopener">${S.card.published ? 'View card' : 'Not published'}</a></div>
     <div class="main" id="main"></div>
     <nav class="nav"><div>${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'contacts' && newCount ? ' (' + newCount + ')' : ''}</button>`).join('')}</div></nav>`;
   ({card:tabCard, contacts:tabContacts, follow:tabFollow, insights:tabInsights})[S.tab]();
@@ -390,7 +390,7 @@ function tabCard(){
   const inp = (f, label, ph = '') => `<label class="f">${label}<input type="text" data-f="${f}" value="${esc(D[f])}" placeholder="${esc(ph)}" maxlength="160"></label>`;
   main().innerHTML = `
     <div class="sec">
-      <div class="row"><label class="tick grow" style="color:var(--text);font-size:14px"><input type="checkbox" data-f="published" ${D.published ? 'checked' : ''}> Published (anyone with the link can see it)</label></div>
+      <div class="row"><label class="tick grow" style="color:var(--text);font-size:14px"><input type="checkbox" data-f="published" ${D.published ? 'checked' : ''}> Published (anyone with the link can see it). Saves right away.</label></div>
       <div class="row"><input type="text" readonly value="${esc(url)}" aria-label="Card link" class="grow"><button class="btn sm" data-act="copylink">Copy</button></div>
       <div class="row">${tile('photo', 'Photo')}${tile('banner', 'Banner')}${tile('logo', 'Logo')}</div>
     </div>
@@ -458,6 +458,14 @@ async function uploadImage(kind, file){
     if(old) sb.storage.from(BUCKET).remove([old]).catch(() => {});
     toast('Image saved'); render();
   }catch(e){ toast(e.message || 'Upload failed'); }
+}
+/* The Published box saves the moment it is ticked; it does not wait for Save card. */
+async function setPublished(t){
+  const r = await sb.from('card_profiles').update({published: t.checked}).eq('id', S.card.id).select().single();
+  if(r.error){ t.checked = !t.checked; D.published = t.checked; return toast(r.error.message); }
+  S.card = r.data; D.published = r.data.published;
+  const a = $('#pubstate'); if(a) a.textContent = r.data.published ? 'View card' : 'Not published';
+  toast(r.data.published ? 'Published. Your card is live.' : 'Unpublished. Your card is hidden.');
 }
 async function saveCard(btn){
   const slug = D.slug.trim().toLowerCase();
@@ -610,7 +618,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); i
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.crow')) contactSheet(e.target.dataset.id); });
 app.addEventListener('input', e => {
   const t = e.target, val = t.type === 'checkbox' ? t.checked : t.value;
-  if(t.dataset.f && D) D[t.dataset.f] = val;
+  if(t.dataset.f && D){ D[t.dataset.f] = val; if(t.dataset.f === 'published') setPublished(t); }
   else if(t.dataset.lf && D){ const r = t.closest('.lrow'); if(r) D.links[+r.dataset.i][t.dataset.lf] = val; }
   else if(t.id === 'q'){ S.q = t.value; drawContactList(); }
 });
