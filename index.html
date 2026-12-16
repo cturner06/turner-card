@@ -162,7 +162,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 11;
+const BUILD = 12;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -236,6 +236,19 @@ async function rpcPublic(fn, args, keepalive){
 }
 const track = (kind, item) => rpcPublic('card_track2', {p_slug: SLUG, p_kind: kind, p_item: item || null}, true).catch(() => {});
 let PUB = null;
+/* build 12: Google Wallet. The edge function card-wallet signs the pass; no key lives in this page.
+   WALLET_PUBLIC stays false until Google grants publishing access (before that only test accounts can save a pass). */
+const WALLET_PUBLIC = false;
+async function addToWallet(slug, b){
+  const w = window.open('', '_blank'); if(b) b.disabled = true;
+  try{
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/card-wallet`, {method:'POST', headers:{'Content-Type':'application/json', apikey: SUPABASE_KEY, Authorization:'Bearer ' + SUPABASE_KEY}, body: JSON.stringify({slug})});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.url) throw new Error(j.error || 'Could not build the wallet pass.');
+    if(w) w.location.href = j.url; else location.href = j.url;
+  }catch(e){ if(w) w.close(); toast(e.message); }
+  if(b) b.disabled = false;
+}
 const DESIGN_DEFAULT = {layout:'centered', shape:'circle', size:'l', ring:'accent', banner:'photo', bannerH:'m', theme:'dark', font:'modern', buttons:'both', corners:'soft'};
 const design = c => ({...DESIGN_DEFAULT, ...(c.design || {})});
 const THEMES = {dark:{bg:'#0F1620', panel:'#18212D', chip:'#1D2836', line:'#2A394B', text:'#F2EDE4', mute:'#A9B6C4'},
@@ -292,6 +305,7 @@ function cardHTML(c, o = {}){
   return `<div class="pc" style="${cardVars(c)}">${head}<main class="pbody">
       ${quickHTML}
       <div class="${ask ? 'two' : 'col'}"><button class="btn pri" id="save">Save contact</button>${ask ? '<button class="btn out" id="xchg">Send me your info</button>' : ''}</div>
+      ${WALLET_PUBLIC && !o.preview ? '<button class="btn" id="wallet">Add to Google Wallet</button>' : ''}
       ${c.bio ? `<div><div class="plabel">ABOUT</div><div class="pbio">${esc(c.bio)}</div></div>` : ''}
       ${(c.skills || []).length ? `<div class="chips">${c.skills.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
       ${rowsHTML ? `<div class="col" style="gap:6px">${rowsHTML}</div>` : ''}
@@ -309,6 +323,7 @@ async function publicView(){
   document.title = (c.name || APP_NAME) + (c.headline ? ' – ' + c.headline : '');
   app.innerHTML = cardHTML(c);
   $('#save').onclick = saveContact;
+  if($('#wallet')) $('#wallet').onclick = e => addToWallet(c.slug, e.currentTarget);
   if($('#xchg')) $('#xchg').onclick = () => exchangeSheet(false);
   app.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', () => track('tap', a.dataset.id)));
   drawQR($('#qr'), cardUrl(c.slug), 216).catch(() => { const b = $('.qrbox'); if(b) b.remove(); });
@@ -747,7 +762,7 @@ function tabSetup(){
       <div class="g2">${f('name', 'Card name')}<label class="f">Type<select data-f="type">${types.map(t => `<option ${D.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
       <div class="row"><label class="f grow">Card address<input type="text" data-f="slug" value="${esc(D.slug)}" maxlength="32" autocapitalize="none" spellcheck="false"></label>
         <label class="f" style="align-items:center">Live<input type="checkbox" class="sw" data-f="published" ${D.published ? 'checked' : ''}></label></div>
-      <div class="row"><span class="mute small grow ell">${esc(cardUrl(D.slug).replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="copylink">Copy</button><button class="btn sm" data-act="shareqr">QR</button><button class="btn sm" data-act="sharenfc">NFC</button><button class="btn sm" data-act="sharesig">Signature</button></div>
+      <div class="row"><span class="mute small grow ell">${esc(cardUrl(D.slug).replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="copylink">Copy</button><button class="btn sm" data-act="shareqr">QR</button><button class="btn sm" data-act="sharenfc">NFC</button><button class="btn sm" data-act="sharesig">Signature</button><button class="btn sm" data-act="wallet">Wallet</button></div>
     </div>
     <div class="sec"><h2>Card details</h2>${f('headline', 'Headline')}
       <div class="g2">${f('job_title', 'Title')}${f('company', 'Company')}${f('location', 'Area served')}${f('skillsText', 'Tags (commas)')}</div>
@@ -971,6 +986,7 @@ const ACT = {
   save(b){ if(S.tab === 'info') saveInfo(b); else saveCard(b); },
   oncards(b){ onCardsSheet(b.dataset.id); },
   pick(b){ pickSheet(b.dataset.kind); },
+  wallet(b){ if(!D.published) return toast('Turn this card Live first'); addToWallet(D.slug, b); },
   shareqr(){ shareSheet('qr'); }, sharenfc(){ shareSheet('nfc'); }, sharesig(){ shareSheet('sig'); },
   newcard(){ if(S.cards.length >= 12) return toast('Card limit reached (12)'); newCardSheet(); },
   editcard(b){ S.cur = b.dataset.id; draftCard(); S.tab = 'setup'; window.scrollTo(0, 0); render(); },
