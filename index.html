@@ -108,19 +108,41 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .pquick{display:grid;gap:8px}.pq{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:var(--panel);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;min-height:44px}
 .plabel{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em}.pbio{font-size:14px;line-height:1.45;white-space:pre-line}
 .pvwrap{margin:0 -16px -16px;border-top:1px solid var(--line)}.pvwrap .pc{min-height:0}
-/* build 7: owner tabs */
-.irow{display:grid;grid-template-columns:104px 1fr auto;gap:6px;align-items:center}.irow select{grid-column:1/-1}
-.qrow{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center;padding:8px;border-radius:10px;background:var(--panel)}.qrow .full{grid-column:1/-1}.qrow .btn{justify-self:end}
-.srow{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--chip)}.srow .grow{min-width:0}.srow b{display:block;font-size:13px}.srow .grow span{display:block;font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.colh,.tog{width:58px;flex-shrink:0;text-align:center;font-size:10px;line-height:1.15;color:var(--mute);display:flex;justify-content:center}
-.tog input{width:22px;height:22px;accent-color:var(--acc)}
-.cardrow{display:flex;gap:12px;padding:10px;border-radius:12px;background:var(--panel)}
-.cthumb{width:52px;height:80px;flex-shrink:0;border-radius:8px;border:1px solid var(--line);display:flex;justify-content:center;padding-top:14px}.cthumb span{width:24px;height:24px;border-radius:50%}
-.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.pth{position:relative;aspect-ratio:1/1;border-radius:10px;border:2px solid transparent;background:var(--panel) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;cursor:pointer;color:var(--mute);font-size:12px;padding:0}
-.pth.logo{background-color:#fff;background-size:contain}.pth.add{border:1px dashed var(--line);align-items:center}.pth.on{border-color:var(--acc)}
-.pth input{position:absolute;inset:0;opacity:0;cursor:pointer}.pth .btn{min-height:26px;font-size:11px;background:rgba(15,22,32,.85);border-radius:8px 8px 0 0}
-.swatch{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}.swatch.on{border-color:var(--text)}
+/* build 8: compact owner screens */
+.own{font-size:13px}
+.own .top{padding:8px 12px 6px;gap:6px;justify-content:flex-start}.own .top h1{font-size:17px}.own .top select{width:auto;max-width:150px}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:3px;margin:0 12px 4px;border-radius:10px;background:var(--panel)}
+.seg button{min-height:30px;border:0;border-radius:8px;background:none;color:#C9D4E0;font-size:12px;font-weight:600;cursor:pointer;padding:0 2px}.seg button.on{background:var(--acc);color:var(--accink)}
+.own .main{padding-bottom:16px}
+.own .sec{padding:8px 12px;gap:6px}
+.own h2{font:700 11px Inter,system-ui,sans-serif;color:var(--acc);letter-spacing:.05em;text-transform:uppercase}
+.own input[type=text],.own input[type=email],.own input[type=tel],.own input[type=search],.own input[type=date],.own select,.own textarea{min-height:30px;padding:3px 8px;font-size:13px;border-radius:7px}
+.own textarea{min-height:30px}.own input[type=color]{width:30px;height:28px;padding:1px}
+.own .btn.sm{min-height:28px;padding:0 9px;font-size:12px;border-radius:7px}
+.own .chip{padding:2px 9px;font-size:12px}.own button.chip{min-height:26px}.own .chips{gap:4px}
+.own label.f{gap:1px;font-size:11px}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.x{min-width:28px;height:28px;padding:0 6px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--bad);font-size:15px;line-height:1;cursor:pointer;flex-shrink:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.frow{display:grid;grid-template-columns:76px 1fr;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.irow{display:grid;grid-template-columns:112px 1fr auto;gap:4px;align-items:center}
+.qrow{display:grid;grid-template-columns:32px 1fr 76px auto;gap:4px;align-items:center}.qrow .full{grid-column:2/-1}
+.srow{display:flex;align-items:center;gap:6px;min-height:28px;border-bottom:1px solid var(--chip);font-size:12px}
+.colh,.swc{width:44px;flex-shrink:0;display:flex;justify-content:center;text-align:center;font-size:9px;line-height:1.1;color:var(--mute)}
+.sw{appearance:none;-webkit-appearance:none;width:32px;height:18px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;margin:0;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#8C9AAA}
+.sw:checked{background:var(--acc)}.sw:checked::after{left:16px;background:var(--accink)}
+.cardrow{display:grid;grid-template-columns:26px 1fr auto;column-gap:8px;row-gap:1px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--panel)}
+.cardrow .cthumb{grid-row:1/3}.cardrow .cmeta{grid-column:2/4}.cardrow .cbtn{display:flex;gap:4px}
+.cthumb{width:26px;height:38px;flex-shrink:0;border-radius:5px;border:1px solid var(--line);display:flex;justify-content:center;padding-top:6px}.cthumb span{width:12px;height:12px;border-radius:50%}
+.orow{display:grid;grid-template-columns:84px 1fr;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.dprev{position:relative;border-bottom:1px solid var(--chip)}.dprev .pc h1{font-size:20px}
+.dbtns{position:absolute;top:6px;right:6px;display:flex;gap:4px}.dbtns .btn{background:rgba(15,22,32,.85);color:#F2EDE4;border-color:#2A394B}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pth{position:relative;aspect-ratio:1/1;border-radius:8px;border:2px solid transparent;background:var(--panel) center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;color:var(--mute);font-size:12px;padding:0}
+.pth.logo{background-color:#fff;background-size:contain}.pth.banner{aspect-ratio:2/1;grid-column:span 2}.pth.add{border:1px dashed var(--line)}.pth.on{border-color:var(--acc)}
+.pth input{position:absolute;inset:0;opacity:0;cursor:pointer}.pth .x{position:absolute;top:2px;right:2px;background:rgba(15,22,32,.85)}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}.swatch.on{border-color:var(--text)}
 </style>
 </head>
 <body>
@@ -130,7 +152,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 7;
+const BUILD = 8;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -208,7 +230,7 @@ const DESIGN_DEFAULT = {layout:'centered', shape:'circle', size:'l', ring:'accen
 const design = c => ({...DESIGN_DEFAULT, ...(c.design || {})});
 const THEMES = {dark:{bg:'#0F1620', panel:'#18212D', chip:'#1D2836', line:'#2A394B', text:'#F2EDE4', mute:'#A9B6C4'},
                 light:{bg:'#F6F4EE', panel:'#FFFFFF', chip:'#E9E6DE', line:'#D5D1C6', text:'#14181F', mute:'#56606C'}};
-const FONTS = {modern:['"Space Grotesk",Inter,system-ui,sans-serif', 'Inter,system-ui,sans-serif'], serif:['Georgia,"Times New Roman",serif', 'Inter,system-ui,sans-serif'], rounded:['Nunito,Inter,system-ui,sans-serif', 'Nunito,Inter,system-ui,sans-serif']};
+const FONTS = {modern:["'Space Grotesk',Inter,system-ui,sans-serif", 'Inter,system-ui,sans-serif'], serif:["Georgia,'Times New Roman',serif", 'Inter,system-ui,sans-serif'], rounded:['Nunito,Inter,system-ui,sans-serif', 'Nunito,Inter,system-ui,sans-serif']};
 function shade(c, k){ const n = parseInt(hex(c).slice(1), 16), f = x => Math.round(x * k).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); }
 function cardVars(c){
   const d = design(c), light = d.theme === 'light' || (d.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
@@ -249,6 +271,7 @@ function cardHTML(c, o = {}){
   else if(d.layout === 'none') head = `<div class="phead prow" style="margin-top:20px">${photo}${names}</div>`;
   else if(d.layout === 'side') head = `${banner}<div class="phead pside" style="margin-top:${bh ? -Math.round(sz / 2) : 20}px">${photo}${names}</div>`;
   else head = `${banner}<div class="phead pcenter" style="margin-top:${bh ? -Math.round(sz * .55) : 20}px">${photo}${names}</div>`;
+  if(o.headOnly) return `<div class="pc" style="${cardVars(c)};min-height:0;padding-bottom:12px">${head}</div>`;
   const ext = r => r.ext ? 'target="_blank" rel="noopener"' : '';
   const quickHTML = d.buttons !== 'rows' && quick.length ? `<div class="pquick" style="grid-template-columns:repeat(${quick.length},1fr)">${quick.map(q => `<a class="pq" data-id="${esc(q.id)}" href="${esc(q.href)}" ${ext(q)}>${svg(q.k, 22)}<span>${q.label}</span></a>`).join('')}</div>` : '';
   const rows = it.filter(i => d.buttons !== 'icons' || !used.has(i.id)).map(cardRow);
@@ -512,46 +535,14 @@ async function start(){
 
 /* ---------------- shell ---------------- */
 const TABS = [['info','My info'], ['cards','Cards'], ['setup','Setup'], ['design','Design'], ['crm','Contacts']];
-function render(){
-  const newCount = S.contacts.filter(c => c.is_new).length, perCard = S.tab === 'setup' || S.tab === 'design';
-  app.innerHTML = `
-    <div class="top"><h1 style="font-size:20px">${esc(TABS.find(t => t[0] === S.tab)[1])}</h1>
-      ${perCard ? `<select id="pick" aria-label="Card being edited" style="width:auto;max-width:190px">${S.cards.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}</div>
-    <div class="main" id="main"></div>
-    <nav class="nav"><div>${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'crm' && newCount ? ' (' + newCount + ')' : ''}</button>`).join('')}</div></nav>`;
-  ({info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:tabCrm})[S.tab]();
-}
 
 /* ---------------- tab: my info ---------------- */
-function tabInfo(){
-  main().innerHTML = `
-    <div class="sec"><p class="mute small" style="margin:0">Enter everything once here. Each card picks what it shows on its Setup tab.</p>
-      <label class="f">Full name<input type="text" data-if="full_name" value="${esc(I.full_name)}" maxlength="120"></label>
-      <label class="f">Goes by<input type="text" data-if="goes_by" value="${esc(I.goes_by)}" maxlength="60"></label>
-      <label class="f">Short bio<textarea data-if="bio" maxlength="1200">${esc(I.bio)}</textarea></label></div>
-    ${GROUPS.map(g => `<div class="sec"><div class="row"><h2 class="grow">${g[1]}</h2><button class="btn sm" data-act="additem" data-grp="${g[0]}">Add</button></div><div class="col" id="g-${g[0]}"></div></div>`).join('')}
-    <div class="sec"><button class="btn pri" data-act="saveinfo">Save my info</button></div>
-    <div class="sec"><h2>Photo library</h2><p class="mute small" style="margin:0">Upload once. Pick which photo each card uses on its Design tab.</p>
-      ${PHOTO_KINDS.map(k => `<div class="small mute">${k[1]}</div><div class="pgrid">${S.photos.filter(p => p.kind === k[0]).map(p => `<div class="pth ${k[0]}" style="background-image:url('${mediaUrl(p.path)}')"><button class="btn sm danger" data-act="delphoto" data-id="${p.id}" aria-label="Remove photo">Remove</button></div>`).join('')}
-        <label class="pth add">Add<input type="file" accept="image/*" data-up="${k[0]}" aria-label="Upload to ${k[1]}"></label></div>`).join('')}</div>`;
-  drawItems();
-}
-function drawItems(){
-  for(const g of GROUPS){
-    const el = $('#g-' + g[0]); if(!el) continue;
-    el.innerHTML = I.items.map((x, i) => x.grp !== g[0] ? '' : `<div class="irow" data-i="${i}">
-        ${g[0] === 'link' ? `<select data-xf="kind" aria-label="Kind of link">${LINK_KINDS.map(k => `<option value="${k[0]}" ${x.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>` : ''}
-        <input type="text" data-xf="label" value="${esc(x.label)}" placeholder="${g[2]}" maxlength="60" aria-label="Label">
-        <input type="${g[3]}" data-xf="value" value="${esc(x.value)}" placeholder="${g[4]}" maxlength="400" aria-label="${g[4]}">
-        <button class="btn sm danger" data-act="delitem">Remove</button></div>`).join('') || '<span class="mute small">None yet.</span>';
-  }
-}
 async function saveInfo(btn){
   btn.disabled = true;
   try{
     const uid = S.user.id, pe = {owner_id:uid, full_name:I.full_name.trim(), goes_by:I.goes_by.trim(), bio:I.bio.trim()};
     need(await sb.from('card_people').upsert(pe));
-    const rows = I.items.filter(x => String(x.value).trim()).map((x, i) => ({id:x.id, owner_id:uid, grp:x.grp, kind:x.grp === 'link' ? (x.kind || 'website') : '', label:String(x.label).trim(), value:String(x.value).trim(), sort:i}));
+    const rows = I.items.filter(x => String(x.value).trim()).map((x, i) => ({id:x.id, owner_id:uid, grp:x.grp, kind:x.grp === 'link' ? (x.kind || 'website') : '', label:x.grp === 'link' ? ((LINK_KINDS.find(k => k[0] === (x.kind || 'website')) || [])[1] || 'Link') : String(x.label).trim(), value:String(x.value).trim(), sort:i}));
     const gone = S.items.filter(o => !rows.some(r => r.id === o.id)).map(o => o.id);
     if(gone.length) need(await sb.from('card_info_items').delete().in('id', gone));
     if(rows.length) need(await sb.from('card_info_items').upsert(rows));
@@ -568,38 +559,8 @@ async function shrink(file, kind){
   const blob = await new Promise(res => cv.toBlob(res, mime, 0.86)); if(!blob) throw new Error('Could not process that image.');
   return {blob, mime, ext: kind === 'logo' ? 'png' : 'jpg'};
 }
-async function uploadPhoto(kind, file){
-  try{
-    toast('Uploading…');
-    const {blob, mime, ext} = await shrink(file, kind), path = `${S.user.id}/${kind}-${Date.now()}.${ext}`;
-    need(await sb.storage.from(BUCKET).upload(path, blob, {contentType: mime, cacheControl: '31536000'}));
-    need(await sb.from('card_photos').insert({owner_id:S.user.id, kind, path}));
-    S.photos = need(await sb.from('card_photos').select('*').eq('owner_id', S.user.id).order('created_at'));
-    toast('Photo added'); render();
-  }catch(e){ toast(e.message || 'Upload failed'); }
-}
-async function deletePhoto(id){
-  const p = S.photos.find(x => x.id === id); if(!p) return;
-  try{
-    const col = PHOTO_KINDS.find(k => k[0] === p.kind)[2];
-    need(await sb.from('card_profiles').update({[col]: null}).eq('owner_id', S.user.id).eq(col, p.path));
-    need(await sb.from('card_photos').delete().eq('id', id));
-    sb.storage.from(BUCKET).remove([p.path]).catch(() => {});
-    await loadAll(); draftCard(); toast('Photo removed'); render();
-  }catch(e){ toast(e.message || 'Could not remove'); }
-}
 
 /* ---------------- tab: cards ---------------- */
-function tabCards(){
-  main().innerHTML = `
-    <div class="sec" style="border:0"><div class="row"><span class="mute small grow">${S.cards.length} of 12 cards</span><button class="btn sm pri" data-act="newcard">New card</button></div>
-      ${S.cards.map(c => { const d = design(c), n = S.contacts.filter(x => x.card_id === c.id).length; return `
-      <div class="cardrow"><div class="cthumb" style="background:${d.theme === 'light' ? '#F6F4EE' : '#0F1620'}"><span style="background:${hex(c.accent)}"></span></div>
-        <div class="col grow" style="gap:3px;min-width:0"><div class="row"><b style="font-size:15px">${esc(c.name)}</b><span class="st ${c.published ? 'closed' : 'network'}">${c.published ? 'Live' : 'Draft'}</span></div>
-          <span class="mute small">Type: ${esc(c.type)} · ${n} contact${n === 1 ? '' : 's'}</span><span class="mute small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">?u=${esc(c.slug)}</span>
-          <div class="row wrap" style="gap:6px;padding-top:4px"><button class="btn sm" data-act="editcard" data-id="${c.id}">Edit</button><button class="btn sm" data-act="sharecard" data-id="${c.id}">Share</button><button class="btn sm" data-act="copycard" data-id="${c.id}">Copy</button><button class="btn sm danger" data-act="delcard" data-id="${c.id}">Delete</button></div></div></div>`; }).join('')}
-      <p class="mute small" style="margin:6px 0 0">A type is a starting point: the accent color and what the contact request asks. Change anything on a card after you make it.</p></div>`;
-}
 function newCardSheet(){
   const base = (S.cards[0] && S.cards[0].slug.split('-')[0]) || 'card';
   openSheet(`<div class="row"><h2 class="grow">New card</h2><button class="btn sm" id="ncclose">Close</button></div>
@@ -630,51 +591,6 @@ async function createCard(name, type, slug, patch, er){
 }
 
 /* ---------------- tab: setup (the card picked at the top) ---------------- */
-function tabSetup(){
-  const url = cardUrl(D.slug), inp = (f, label, max = 160) => `<label class="f">${label}<input type="text" data-f="${f}" value="${esc(D[f])}" maxlength="${max}"></label>`;
-  const sw = (id, w) => `<label class="tog"><input type="checkbox" data-show="${esc(id)}" data-w="${w}" ${D.show[id] && D.show[id][w] ? 'checked' : ''}><span class="hp">${w === 'card' ? 'On card' : 'In saved contact'}</span></label>`;
-  main().innerHTML = `
-    <div class="sec">
-      <div class="two">${inp('name', 'Card name', 40)}<label class="f">Type<input type="text" data-f="type" value="${esc(D.type)}" maxlength="40" list="typelist"><datalist id="typelist">${Object.keys(TYPES).map(t => `<option value="${esc(t)}">`).join('')}</datalist></label></div>
-      <label class="f">Card address<input type="text" data-f="slug" value="${esc(D.slug)}" maxlength="32" autocapitalize="none" spellcheck="false"></label>
-      <label class="tick" style="color:var(--text);font-size:14px"><input type="checkbox" data-f="published" ${D.published ? 'checked' : ''}> Published (anyone with the link can see it). Saves right away.</label>
-      <div class="row"><input type="text" readonly value="${esc(url)}" aria-label="Card link" class="grow"><button class="btn sm" data-act="copylink">Copy</button></div>
-    </div>
-    <div class="sec"><h2>Card details</h2>
-      ${inp('headline', 'Headline')}
-      <div class="two">${inp('job_title', 'Title')}${inp('company', 'Company')}</div>
-      ${inp('location', 'Area served')}
-      ${inp('skillsText', 'Tags (comma separated, up to 8)')}
-      <label class="f">Footer line (license, disclosure)<textarea data-f="footer_line" maxlength="300">${esc(D.footer_line)}</textarea></label>
-    </div>
-    <div class="sec"><div class="row"><h2 class="grow">What this card shows</h2><span class="colh">On card</span><span class="colh">In saved contact</span></div>
-      <div class="srow"><div class="grow"><b>Short bio</b><span>${esc(S.people.bio || 'Not set')}</span></div>${sw('bio', 'card')}<span class="tog"></span></div>
-      ${S.items.map(x => `<div class="srow"><div class="grow"><b>${esc(x.label || (GROUPS.find(g => g[0] === x.grp) || [])[1] || '')}</b><span>${esc(x.value)}</span></div>${sw(x.id, 'card')}${x.grp === 'other' ? '<span class="tog"></span>' : sw(x.id, 'vcf')}</div>`).join('')}
-      <p class="mute small" style="margin:0">${S.items.length ? 'Pulled from My info. Off here hides it on this card only.' : 'Add your phones, emails and links on My info first.'}</p>
-    </div>
-    <div class="sec"><h2>Contact request</h2>
-      <div class="chips">${[['required','Required'],['optional','Optional'],['off','Off']].map(m => `<button class="chip ${D.request_mode === m[0] ? 'on' : ''}" data-act="mode" data-mode="${m[0]}">${m[1]}</button>`).join('')}</div>
-      <p class="mute small" style="margin:0">${D.request_mode === 'required' ? 'Visitors must send their info before they see this card.' : D.request_mode === 'optional' ? 'Visitors are asked once and can skip.' : 'Visitors are never asked. No contacts are collected from this card.'}</p>
-      ${D.request_mode === 'off' ? '' : `<div class="row"><span class="grow small mute">Always asks name plus phone or email. This card also asks:</span><button class="btn sm" data-act="addq">Add question</button></div><div class="col" id="qs"></div>`}
-    </div>
-    <div class="sec"><button class="btn pri" data-act="savecard">Save card</button></div>
-    <div class="sec"><h2>Share</h2><div class="row"><canvas id="oqr" style="width:120px;height:120px;border-radius:8px;background:#fff"></canvas>
-      <div class="col grow"><span class="mute small">QR opens ${esc(url.replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="qrpng">Download QR</button><span class="mute small">NFC: write the card link to any NFC tag with an NFC writer app.</span></div></div>
-      <div class="row"><h2 class="grow">Email signature</h2><button class="btn sm" data-act="copysig">Copy</button></div><div class="sig" id="sig">${sigHTML()}</div></div>
-    <div class="sec"><h2>Account</h2><span class="mute small">Signed in as ${esc(S.user.email)} · build ${BUILD}</span>
-      <div class="row wrap"><button class="btn sm" data-act="chpw">Change password</button><button class="btn sm" data-act="out">Sign out</button><button class="btn sm danger" data-act="outall">Sign out everywhere</button></div></div>`;
-  drawQuestions();
-  drawQR($('#oqr'), url, 720).catch(() => {});
-}
-function drawQuestions(){
-  const el = $('#qs'); if(!el) return;
-  el.innerHTML = D.questions.map((q, i) => `<div class="qrow" data-i="${i}">
-      <label class="tick"><input type="checkbox" data-qf="on" ${q.on ? 'checked' : ''}>Ask</label>
-      <input type="text" data-qf="label" value="${esc(q.label)}" placeholder="Question" maxlength="80" aria-label="Question">
-      <select data-qf="type" aria-label="Answer type"><option value="text" ${q.type === 'text' ? 'selected' : ''}>Typed answer</option><option value="choice" ${q.type === 'choice' ? 'selected' : ''}>Pick from list</option></select>
-      <button class="btn sm danger" data-act="delq">Remove</button>
-      ${q.type === 'choice' ? `<input class="full" type="text" data-qf="optText" value="${esc(q.optText)}" placeholder="Choices, comma separated" maxlength="300" aria-label="Choices">` : ''}</div>`).join('') || '<span class="mute small">No extra questions.</span>';
-}
 function shownItem(grp){ return S.items.find(x => x.grp === grp && D.show[x.id] && D.show[x.id].card); }
 function sigHTML(){
   const url = cardUrl(D.slug), ph = shownItem('phone'), em = shownItem('email'), name = S.people.full_name || cur().full_name;
@@ -721,21 +637,152 @@ function previewData(){
     location:p.location, footer_line:p.footer_line, skills:p.skills, photo_path:p.photo_path, banner_path:p.banner_path, logo_path:p.logo_path, accent:p.accent, design:p.design, request_mode:p.request_mode,
     questions:p.questions.filter(q => q.on), items:S.items.filter(x => p.show[x.id] && (p.show[x.id].card || p.show[x.id].vcf)).map(x => ({...x, card:!!p.show[x.id].card, vcf:!!p.show[x.id].vcf}))};
 }
-function tabDesign(){
-  main().innerHTML = `
-    <div class="sec"><div class="two"><button class="btn" data-act="preview">Preview card</button><button class="btn pri" data-act="savecard">Save design</button></div></div>
-    ${PHOTO_KINDS.map(k => { const list = S.photos.filter(p => p.kind === k[0]); return `<div class="sec"><h2>${k[1].replace(/s$/, '')} for this card</h2>
-      ${list.length ? `<div class="pgrid">${list.map(p => `<button class="pth ${k[0]} ${D[k[2]] === p.path ? 'on' : ''}" style="background-image:url('${mediaUrl(p.path)}')" data-act="pickphoto" data-k="${k[2]}" data-path="${esc(p.path)}" aria-label="Use this ${k[0]}" aria-pressed="${D[k[2]] === p.path}"></button>`).join('')}
-        <button class="pth add ${D[k[2]] ? '' : 'on'}" data-act="pickphoto" data-k="${k[2]}" data-path="">None</button></div>` : '<span class="mute small">Upload one in the photo library on My info.</span>'}</div>`; }).join('')}
-    ${DOPTS.map(o => `<div class="sec"><h2>${o[1]}</h2><div class="chips">${o[2].map(v => `<button class="chip ${D.design[o[0]] === v[0] ? 'on' : ''}" data-act="dset" data-k="${o[0]}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('')}
-    <div class="sec"><h2>Accent color</h2><div class="row wrap">${SWATCHES.map(c => `<button class="swatch ${D.accent.toUpperCase() === c ? 'on' : ''}" style="background:${c}" data-act="accent" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')}
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">Custom<input type="color" data-f="accent" value="${esc(D.accent)}"></label></div></div>
-    <div class="sec"><div class="two"><button class="btn" data-act="preview">Preview card</button><button class="btn pri" data-act="savecard">Save design</button></div></div>`;
-}
 function previewSheet(){
   openSheet(`<div class="row"><h2 class="grow">Preview: ${esc(D.name)}</h2><button class="btn sm" id="pvclose">Close</button></div><div class="pvwrap">${cardHTML(previewData(), {preview:true})}</div>`);
   $('#pvclose').onclick = closeSheet;
   sheetEl.querySelectorAll('.pvwrap a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+}
+
+/* ---------------- build 8: compact owner screens ---------------- */
+const LABELS = {phone:['Mobile','Office','Second line','Home','Fax','Other'], email:['Real estate','Work','Personal','Other'], address:['Mailing','Office','Home','Other'], other:['License #','Designations','Other']};
+const DSHORT = {layout:'Layout', shape:'Photo shape', size:'Photo size', ring:'Photo ring', banner:'Banner', bannerH:'Banner height', theme:'Theme', font:'Font', buttons:'Buttons', corners:'Corners'};
+const ell = s => `<span class="mute">${esc(s)}</span>`;
+function render(){
+  const newCount = S.contacts.filter(c => c.is_new).length, perCard = S.tab === 'setup' || S.tab === 'design';
+  app.className = 'own';
+  app.innerHTML = `
+    <div class="top"><h1>${esc(TABS.find(t => t[0] === S.tab)[1])}</h1><span class="grow"></span>
+      ${perCard ? `<select id="pick" aria-label="Card being edited">${S.cards.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
+      ${S.tab === 'design' ? '<button class="btn sm" data-act="preview">Preview</button>' : ''}
+      ${S.tab === 'cards' ? '<button class="btn sm pri" data-act="newcard">New card</button>' : ''}
+      ${S.tab === 'info' || perCard ? '<button class="btn sm pri" data-act="save">Save</button>' : ''}</div>
+    <div class="seg">${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'crm' && newCount ? ' ' + newCount : ''}</button>`).join('')}</div>
+    <div class="main" id="main"></div>`;
+  ({info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:tabCrm})[S.tab]();
+}
+function tabInfo(){
+  main().innerHTML = `
+    <div class="sec"><h2>Identity</h2>
+      <label class="frow"><span>Full name</span><input type="text" data-if="full_name" value="${esc(I.full_name)}" maxlength="120"></label>
+      <label class="frow"><span>Goes by</span><input type="text" data-if="goes_by" value="${esc(I.goes_by)}" maxlength="60"></label>
+      <label class="frow"><span>Short bio</span><textarea data-if="bio" rows="2" maxlength="1200">${esc(I.bio)}</textarea></label></div>
+    ${GROUPS.map(g => `<div class="sec"><div class="row"><h2 class="grow">${g[1]}</h2><button class="btn sm" data-act="additem" data-grp="${g[0]}">Add</button></div><div class="col" id="g-${g[0]}" style="gap:4px"></div></div>`).join('')}
+    <div class="sec"><span class="mute small">${esc(S.user.email)} · build ${BUILD}</span><div class="row wrap"><button class="btn sm" data-act="chpw">Password</button><button class="btn sm" data-act="out">Sign out</button><button class="btn sm danger" data-act="outall">Sign out everywhere</button></div></div>`;
+  drawItems();
+}
+function labelSelect(x){
+  if(x.grp === 'link') return `<select data-xf="kind" aria-label="Kind of link">${LINK_KINDS.map(k => `<option value="${k[0]}" ${x.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>`;
+  const opts = LABELS[x.grp].slice(); if(x.label && !opts.includes(x.label)) opts.unshift(x.label);
+  return `<select data-xf="label" aria-label="Label">${opts.map(o => `<option ${x.label === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+}
+function drawItems(){
+  for(const g of GROUPS){
+    const el = $('#g-' + g[0]); if(!el) continue;
+    el.innerHTML = I.items.map((x, i) => x.grp !== g[0] ? '' : `<div class="irow" data-i="${i}">${labelSelect(x)}<input type="${g[3]}" data-xf="value" value="${esc(x.value)}" placeholder="${g[4]}" maxlength="400" aria-label="${g[4]}"><button class="x" data-act="delitem" aria-label="Remove">×</button></div>`).join('') || '<span class="mute small">None yet.</span>';
+  }
+}
+function tabCards(){
+  main().innerHTML = `<div class="sec" style="border:0">
+      ${S.cards.map(c => { const d = design(c), n = S.contacts.filter(x => x.card_id === c.id).length; return `
+      <div class="cardrow"><div class="cthumb" style="background:${d.theme === 'light' ? '#F6F4EE' : '#0F1620'}"><span style="background:${hex(c.accent)}"></span></div>
+        <div class="row" style="gap:6px;min-width:0"><b class="ell">${esc(c.name)}</b><span class="st ${c.published ? 'closed' : 'network'}">${c.published ? 'Live' : 'Draft'}</span></div>
+        <div class="cbtn"><button class="btn sm" data-act="editcard" data-id="${c.id}">Edit</button><button class="btn sm" data-act="sharecard" data-id="${c.id}">Share</button><button class="btn sm" data-act="copycard" data-id="${c.id}">Copy</button><button class="x" data-act="delcard" data-id="${c.id}" aria-label="Delete card">×</button></div>
+        <div class="mute small ell cmeta">${esc(c.type)} · ${n} contact${n === 1 ? '' : 's'} · ?u=${esc(c.slug)}</div></div>`; }).join('')}
+      <span class="mute small">${S.cards.length} of 12 cards. A type sets the starting color and contact-request questions.</span></div>`;
+}
+function tabSetup(){
+  const types = Object.keys(TYPES); if(D.type && !types.includes(D.type)) types.unshift(D.type);
+  const f = (k, label) => `<label class="f">${label}<input type="text" data-f="${k}" value="${esc(D[k])}" maxlength="160"></label>`;
+  const sw = (id, w) => `<span class="swc"><input type="checkbox" class="sw" data-show="${esc(id)}" data-w="${w}" ${D.show[id] && D.show[id][w] ? 'checked' : ''} aria-label="${w === 'card' ? 'On card' : 'In saved contact'}"></span>`;
+  const gname = x => x.label || (GROUPS.find(g => g[0] === x.grp) || [])[1] || '';
+  main().innerHTML = `
+    <div class="sec">
+      <div class="g2">${f('name', 'Card name')}<label class="f">Type<select data-f="type">${types.map(t => `<option ${D.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+      <div class="row"><label class="f grow">Card address<input type="text" data-f="slug" value="${esc(D.slug)}" maxlength="32" autocapitalize="none" spellcheck="false"></label>
+        <label class="f" style="align-items:center">Live<input type="checkbox" class="sw" data-f="published" ${D.published ? 'checked' : ''}></label></div>
+      <div class="row"><span class="mute small grow ell">${esc(cardUrl(D.slug).replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="copylink">Copy</button><button class="btn sm" data-act="shareqr">QR</button><button class="btn sm" data-act="sharenfc">NFC</button><button class="btn sm" data-act="sharesig">Signature</button></div>
+    </div>
+    <div class="sec"><h2>Card details</h2>${f('headline', 'Headline')}
+      <div class="g2">${f('job_title', 'Title')}${f('company', 'Company')}${f('location', 'Area served')}${f('skillsText', 'Tags (commas)')}</div>
+      <label class="f">Footer line (license, disclosure)<textarea data-f="footer_line" rows="1" maxlength="300">${esc(D.footer_line)}</textarea></label></div>
+    <div class="sec"><div class="row"><h2 class="grow">What this card shows</h2><span class="colh">On card</span><span class="colh">In contact</span></div>
+      <div class="srow"><span class="grow ell"><b>Short bio</b> ${ell(S.people.bio || 'Not set')}</span>${sw('bio', 'card')}<span class="swc"></span></div>
+      ${S.items.map(x => `<div class="srow"><span class="grow ell"><b>${esc(gname(x))}</b> ${ell(x.value)}</span>${sw(x.id, 'card')}${x.grp === 'other' ? '<span class="swc"></span>' : sw(x.id, 'vcf')}</div>`).join('')}
+      ${S.items.length ? '' : '<span class="mute small">Add phones, emails and links on My info first.</span>'}</div>
+    <div class="sec"><div class="row"><h2 class="grow">Contact request</h2><div class="chips">${[['required','Required'],['optional','Optional'],['off','Off']].map(m => `<button class="chip ${D.request_mode === m[0] ? 'on' : ''}" data-act="mode" data-mode="${m[0]}">${m[1]}</button>`).join('')}</div></div>
+      ${D.request_mode === 'off' ? '<span class="mute small">Visitors are never asked. No contacts come from this card.</span>'
+        : `<div class="row"><span class="mute small grow">${D.request_mode === 'required' ? 'Must send before seeing the card.' : 'Asked once, can skip.'} Asks name plus phone or email, and:</span><button class="btn sm" data-act="addq">Add</button></div><div class="col" id="qs" style="gap:4px"></div>`}</div>`;
+  drawQuestions();
+}
+function drawQuestions(){
+  const el = $('#qs'); if(!el) return;
+  el.innerHTML = D.questions.map((q, i) => `<div class="qrow" data-i="${i}">
+      <input type="checkbox" class="sw" data-qf="on" ${q.on ? 'checked' : ''} aria-label="Ask this question">
+      <input type="text" data-qf="label" value="${esc(q.label)}" placeholder="Question" maxlength="80" aria-label="Question">
+      <select data-qf="type" aria-label="Answer type"><option value="text" ${q.type === 'text' ? 'selected' : ''}>Typed</option><option value="choice" ${q.type === 'choice' ? 'selected' : ''}>List</option></select>
+      <button class="x" data-act="delq" aria-label="Remove question">×</button>
+      ${q.type === 'choice' ? `<input class="full" type="text" data-qf="optText" value="${esc(q.optText)}" placeholder="Choices, comma separated" maxlength="300" aria-label="Choices">` : ''}</div>`).join('') || '<span class="mute small">No extra questions.</span>';
+}
+function shareSheet(kind){
+  const url = cardUrl(D.slug), head = t => `<div class="row"><h2 class="grow">${t}</h2><button class="btn sm" id="shclose">Close</button></div>`;
+  if(kind === 'qr'){
+    openSheet(`${head('QR code')}<div class="row"><canvas id="oqr" style="width:150px;height:150px;border-radius:8px;background:#fff"></canvas><div class="col grow"><span class="mute small" style="word-break:break-all">${esc(url)}</span><button class="btn sm" id="qrdl">Download PNG</button></div></div>`);
+    drawQR($('#oqr'), url, 720).catch(() => {});
+    $('#qrdl').onclick = () => $('#oqr').toBlob(b => b && download(b, 'card-qr-' + D.slug + '.png'), 'image/png');
+  } else if(kind === 'nfc'){
+    openSheet(`${head('NFC tag')}<span class="small">1. Install an NFC writer app on your phone.<br>2. Choose Write, then add a URL record.<br>3. Paste the card link.<br>4. Hold the tag to the back of the phone.</span><div class="row"><span class="mute small grow" style="word-break:break-all">${esc(url)}</span><button class="btn sm" id="nfccopy">Copy link</button></div>`);
+    $('#nfccopy').onclick = () => ACT.copylink();
+  } else {
+    openSheet(`${head('Email signature')}<div class="sig" id="sig">${sigHTML()}</div><button class="btn sm pri" id="sigcopy">Copy signature</button>`);
+    $('#sigcopy').onclick = async () => {
+      const html = sigHTML(), plain = $('#sig').innerText;
+      try{ await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})]); toast('Signature copied. Paste it into your email settings.'); }
+      catch{ const r = document.createRange(); r.selectNodeContents($('#sig')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press copy.'); }
+    };
+  }
+  $('#shclose').onclick = closeSheet;
+}
+function tabDesign(){
+  main().innerHTML = `
+    <div class="dprev">${cardHTML(previewData(), {preview:true, headOnly:true})}
+      <div class="dbtns"><button class="btn sm" data-act="pick" data-kind="banner">Banner</button><button class="btn sm" data-act="pick" data-kind="headshot">Photo</button><button class="btn sm" data-act="pick" data-kind="logo">Logo</button></div></div>
+    <div class="sec">${DOPTS.map(o => `<div class="orow"><span>${DSHORT[o[0]]}</span><div class="chips">${o[2].map(v => `<button class="chip ${D.design[o[0]] === v[0] ? 'on' : ''}" data-act="dset" data-k="${o[0]}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('')}
+      <div class="orow"><span>Accent</span><div class="row wrap" style="gap:6px">${SWATCHES.map(c => `<button class="swatch ${D.accent.toUpperCase() === c ? 'on' : ''}" style="background:${c}" data-act="accent" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')}<input type="color" data-f="accent" value="${esc(D.accent)}" aria-label="Custom accent color"></div></div></div>`;
+}
+function pickSheet(kind){
+  const k = PHOTO_KINDS.find(x => x[0] === kind), list = S.photos.filter(p => p.kind === kind);
+  openSheet(`<div class="row"><h2 class="grow">${k[1]}</h2><button class="btn sm" id="pkclose">Close</button></div>
+    <div class="pgrid">${list.map(p => `<div class="pth ${kind} ${D[k[2]] === p.path ? 'on' : ''}" style="background-image:url('${mediaUrl(p.path)}')" data-path="${esc(p.path)}" role="button" tabindex="0" aria-label="Use this one"><button class="x" data-del="${p.id}" aria-label="Delete from library">×</button></div>`).join('')}
+      <div class="pth add ${D[k[2]] ? '' : 'on'}" data-path="" role="button" tabindex="0">None</div>
+      <label class="pth add">Upload<input type="file" accept="image/*" id="pkup" aria-label="Upload"></label></div>
+    <span class="mute small">Uploaded once, usable on every card. Tap one to use it, then Save.</span>`);
+  $('#pkclose').onclick = closeSheet;
+  sheetEl.querySelectorAll('.pth[data-path]').forEach(el => el.onclick = e => { if(e.target.closest('.x')) return; D[k[2]] = el.dataset.path || null; closeSheet(); tabDesign(); });
+  sheetEl.querySelectorAll('[data-del]').forEach(b => b.onclick = () => twoTap(b, 'Sure?', () => deletePhoto(b.dataset.del, kind)));
+  $('#pkup').onchange = e => { if(e.target.files && e.target.files[0]) uploadPhoto(kind, e.target.files[0]); };
+}
+async function uploadPhoto(kind, file){
+  try{
+    toast('Uploading…');
+    const {blob, mime, ext} = await shrink(file, kind), path = `${S.user.id}/${kind}-${Date.now()}.${ext}`;
+    need(await sb.storage.from(BUCKET).upload(path, blob, {contentType: mime, cacheControl: '31536000'}));
+    need(await sb.from('card_photos').insert({owner_id:S.user.id, kind, path}));
+    S.photos = need(await sb.from('card_photos').select('*').eq('owner_id', S.user.id).order('created_at'));
+    D[PHOTO_KINDS.find(k => k[0] === kind)[2]] = path;
+    closeSheet(); toast('Photo added. Tap Save to keep it on this card.'); if(S.tab === 'design') tabDesign();
+  }catch(e){ toast(e.message || 'Upload failed'); }
+}
+async function deletePhoto(id, kind){
+  const p = S.photos.find(x => x.id === id); if(!p) return;
+  try{
+    const col = PHOTO_KINDS.find(k => k[0] === p.kind)[2];
+    need(await sb.from('card_profiles').update({[col]: null}).eq('owner_id', S.user.id).eq(col, p.path));
+    need(await sb.from('card_photos').delete().eq('id', id));
+    sb.storage.from(BUCKET).remove([p.path]).catch(() => {});
+    S.photos = S.photos.filter(x => x.id !== id); S.cards.forEach(c => { if(c[col] === p.path) c[col] = null; });
+    if(D[col] === p.path) D[col] = null;
+    toast('Photo deleted'); pickSheet(kind); if(S.tab === 'design') tabDesign();
+  }catch(e){ toast(e.message || 'Could not delete'); }
 }
 
 /* ---------------- tab: contacts (CRM: unchanged for now apart from the card tag) ---------------- */
@@ -867,10 +914,12 @@ const ACT = {
   open(b, e){ if(e.target.closest('a')) return; contactSheet(b.dataset.id); },
   addcontact(){ contactSheet(null); },
   async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; tabFollow(); },
-  additem(b){ I.items.push({id:crypto.randomUUID(), grp:b.dataset.grp, kind:b.dataset.grp === 'link' ? 'website' : '', label:'', value:''}); drawItems(); },
+  additem(b){ const g = b.dataset.grp, used = I.items.filter(x => x.grp === g).map(x => x.label), l = g === 'link' ? 'Website' : (LABELS[g].find(o => !used.includes(o)) || LABELS[g][0]);
+    I.items.push({id:crypto.randomUUID(), grp:g, kind:g === 'link' ? 'website' : '', label:l, value:''}); drawItems(); },
   delitem(b){ I.items.splice(+b.closest('.irow').dataset.i, 1); drawItems(); },
-  saveinfo(b){ saveInfo(b); },
-  delphoto(b){ twoTap(b, 'Tap again', () => deletePhoto(b.dataset.id)); },
+  save(b){ if(S.tab === 'info') saveInfo(b); else saveCard(b); },
+  pick(b){ pickSheet(b.dataset.kind); },
+  shareqr(){ shareSheet('qr'); }, sharenfc(){ shareSheet('nfc'); }, sharesig(){ shareSheet('sig'); },
   newcard(){ if(S.cards.length >= 12) return toast('Card limit reached (12)'); newCardSheet(); },
   editcard(b){ S.cur = b.dataset.id; draftCard(); S.tab = 'setup'; window.scrollTo(0, 0); render(); },
   async sharecard(b){
@@ -887,7 +936,7 @@ const ACT = {
   },
   delcard(b){
     if(S.cards.length < 2) return toast('You need at least one card');
-    twoTap(b, 'Tap again to delete', async () => {
+    twoTap(b, 'Sure?', async () => {
       const r = await sb.from('card_profiles').delete().eq('id', b.dataset.id); if(r.error) return toast(r.error.message);
       try{ await loadAll(); }catch(e){ return errorScreen(e); }
       if(!S.cards.some(c => c.id === S.cur)) S.cur = S.cards[0].id;
@@ -897,18 +946,10 @@ const ACT = {
   mode(b){ D.request_mode = b.dataset.mode; tabSetup(); },
   addq(){ if(D.questions.length >= 12) return toast('12 questions at most'); D.questions.push({key:'', label:'', type:'text', optText:'', on:true}); drawQuestions(); },
   delq(b){ D.questions.splice(+b.closest('.qrow').dataset.i, 1); drawQuestions(); },
-  savecard(b){ saveCard(b); },
   dset(b){ D.design[b.dataset.k] = b.dataset.v; tabDesign(); },
-  pickphoto(b){ D[b.dataset.k] = b.dataset.path || null; tabDesign(); },
   accent(b){ D.accent = b.dataset.c; tabDesign(); },
   preview(){ previewSheet(); },
   async copylink(){ try{ await navigator.clipboard.writeText(cardUrl(cur().slug)); toast('Link copied'); }catch{ toast('Copy failed. Select the link and copy it.'); } },
-  qrpng(){ $('#oqr').toBlob(b => b && download(b, 'card-qr-' + cur().slug + '.png'), 'image/png'); },
-  async copysig(){
-    const html = sigHTML(), plain = $('#sig').innerText;
-    try{ await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})]); toast('Signature copied. Paste it into your email settings.'); }
-    catch{ const r = document.createRange(); r.selectNodeContents($('#sig')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press copy.'); }
-  },
   chpw(){ const box = passwordBox('Change password', () => { closeSheet(); toast('Password changed'); }, true); openSheet(box.html); box.wire(); },
   out(){ signOutLocal(); },
   outall(b){ twoTap(b, 'Tap again: signs out every device', () => sb.auth.signOut({scope:'global'}).then(() => { S.user = null; authScreen(); })); }
@@ -926,8 +967,8 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
-  if(t.dataset.up && t.files && t.files[0]) uploadPhoto(t.dataset.up, t.files[0]);
-  else if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
+  if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
+  else if(t.dataset.f === 'accent' && S.tab === 'design') tabDesign();
 });
 
 /* ---------------- go ---------------- */
