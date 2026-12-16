@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Digital Card">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0F1620;--panel:#18212D;--chip:#1D2836;--line:#2A394B;--text:#F2EDE4;--mute:#A9B6C4;--acc:#E0B15C;--accink:#14100A;--bad:#F09A8A}
 *{box-sizing:border-box}
@@ -47,7 +47,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .banner{height:150px;background:var(--chip) center/cover no-repeat;position:relative;flex-shrink:0}
 .avatar{position:absolute;left:16px;bottom:-42px;width:96px;height:96px;border-radius:50%;border:3px solid var(--bg);background:#2A394B center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:700 30px "Space Grotesk",sans-serif;color:#C9D4E0}
 .logo{position:absolute;left:84px;bottom:-44px;width:34px;height:34px;border-radius:50%;border:2px solid var(--bg);background:#fff center/contain no-repeat}
-.pbody{padding:52px 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.pbody{padding:16px 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
 .headline{font-size:15px;font-weight:600;color:var(--acc)}
 .link{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;background:var(--panel);text-decoration:none;color:var(--text)}
 .link svg{flex-shrink:0;stroke:var(--acc)}
@@ -60,7 +60,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
 .main{flex:1;padding-bottom:64px}
 .nav{position:fixed;left:0;right:0;bottom:0;background:#131B26;border-top:1px solid var(--chip);padding-bottom:env(safe-area-inset-bottom)}
-.nav div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .nav button{min-height:52px;background:none;border:0;font-size:12px;font-weight:600;color:var(--mute);cursor:pointer}
 .nav button.on{color:var(--acc)}
 .tile{position:relative;height:72px;border-radius:10px;border:1px dashed var(--line);background:var(--panel) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;font-size:11px;color:var(--mute);overflow:hidden;cursor:pointer}
@@ -90,6 +90,37 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#F2EDE4;color:#14100A;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13px;z-index:30;max-width:90vw;text-align:center}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .sig{background:#fff;border-radius:8px;padding:10px;overflow:auto}
+/* build 7: public card layouts */
+.pc{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;display:flex;flex-direction:column}
+.pc h1{font-family:var(--fh)}
+.pc .btn,.pc .link,.pc .qrbox,.pc .pq{border-radius:var(--r)}
+.pc .btn{background:var(--panel);border-color:var(--line);color:var(--text)}.pc .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}.pc .btn.out{background:transparent;border-color:var(--acct);color:var(--acct)}
+.pc .chip{color:var(--text)}.pc .foot{color:var(--mute)}.pc .headline{color:var(--acct)}.pc .link svg,.pc .pq svg{stroke:var(--acct)}
+.pbanner{background:var(--chip) center/cover no-repeat;flex-shrink:0}
+.pphoto{position:relative;flex-shrink:0;background:var(--line) center/cover no-repeat;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 34px var(--fh);color:var(--mute)}
+.plogo{position:absolute;right:-4px;bottom:-4px;width:36px;height:36px;border-radius:50%;border:2px solid var(--bg);background:#fff center/contain no-repeat}
+.phead{display:flex;padding:0 16px;gap:10px;position:relative}
+.pcenter{flex-direction:column;align-items:center;text-align:center}.pside{flex-direction:column;align-items:flex-start}.prow{flex-direction:row;align-items:center;gap:14px}
+.pnames{display:flex;flex-direction:column;gap:3px;min-width:0}.psub{font-size:13px;color:var(--mute)}
+.pfull{height:min(110vw,440px);background:var(--line) center/cover no-repeat;display:flex;align-items:flex-end;flex-shrink:0}
+.pfullin{width:100%;padding:70px 16px 14px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.8));color:#fff}
+.pfull .psub{color:#E2E6EA}.pfull .headline{color:var(--acc)}
+.pquick{display:grid;gap:8px}.pq{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:var(--panel);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;min-height:44px}
+.plabel{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em}.pbio{font-size:14px;line-height:1.45;white-space:pre-line}
+.pvwrap{margin:0 -16px -16px;border-top:1px solid var(--line)}.pvwrap .pc{min-height:0}
+/* build 7: owner tabs */
+.irow{display:grid;grid-template-columns:104px 1fr auto;gap:6px;align-items:center}.irow select{grid-column:1/-1}
+.qrow{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center;padding:8px;border-radius:10px;background:var(--panel)}.qrow .full{grid-column:1/-1}.qrow .btn{justify-self:end}
+.srow{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--chip)}.srow .grow{min-width:0}.srow b{display:block;font-size:13px}.srow .grow span{display:block;font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colh,.tog{width:58px;flex-shrink:0;text-align:center;font-size:10px;line-height:1.15;color:var(--mute);display:flex;justify-content:center}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+.cardrow{display:flex;gap:12px;padding:10px;border-radius:12px;background:var(--panel)}
+.cthumb{width:52px;height:80px;flex-shrink:0;border-radius:8px;border:1px solid var(--line);display:flex;justify-content:center;padding-top:14px}.cthumb span{width:24px;height:24px;border-radius:50%}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pth{position:relative;aspect-ratio:1/1;border-radius:10px;border:2px solid transparent;background:var(--panel) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;cursor:pointer;color:var(--mute);font-size:12px;padding:0}
+.pth.logo{background-color:#fff;background-size:contain}.pth.add{border:1px dashed var(--line);align-items:center}.pth.on{border-color:var(--acc)}
+.pth input{position:absolute;inset:0;opacity:0;cursor:pointer}.pth .btn{min-height:26px;font-size:11px;background:rgba(15,22,32,.85);border-radius:8px 8px 0 0}
+.swatch{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}.swatch.on{border-color:var(--text)}
 </style>
 </head>
 <body>
@@ -99,7 +130,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 6;
+const BUILD = 7;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -139,7 +170,9 @@ const ICON = {
   call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   text:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
-  web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+  web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const svg = (k, n = 20) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ICON.web}</svg>`;
 async function drawQR(cv, text, px){
@@ -169,49 +202,89 @@ async function rpcPublic(fn, args, keepalive){
   if(!r.ok){ let m = 'Request failed'; try{ m = (await r.json()).message || m; }catch{} throw new Error(m); }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-const track = (kind, link) => rpcPublic('card_track', {p_slug: SLUG, p_kind: kind, p_link: link || null}, true).catch(() => {});
+const track = (kind, item) => rpcPublic('card_track2', {p_slug: SLUG, p_kind: kind, p_item: item || null}, true).catch(() => {});
 let PUB = null;
-function linkSub(l){ return (l.kind === 'booking' || l.kind === 'web') ? String(l.value).replace(/^https?:\/\//i, '') : l.value; }
+const DESIGN_DEFAULT = {layout:'centered', shape:'circle', size:'l', ring:'accent', banner:'photo', bannerH:'m', theme:'dark', font:'modern', buttons:'both', corners:'soft'};
+const design = c => ({...DESIGN_DEFAULT, ...(c.design || {})});
+const THEMES = {dark:{bg:'#0F1620', panel:'#18212D', chip:'#1D2836', line:'#2A394B', text:'#F2EDE4', mute:'#A9B6C4'},
+                light:{bg:'#F6F4EE', panel:'#FFFFFF', chip:'#E9E6DE', line:'#D5D1C6', text:'#14181F', mute:'#56606C'}};
+const FONTS = {modern:['"Space Grotesk",Inter,system-ui,sans-serif', 'Inter,system-ui,sans-serif'], serif:['Georgia,"Times New Roman",serif', 'Inter,system-ui,sans-serif'], rounded:['Nunito,Inter,system-ui,sans-serif', 'Nunito,Inter,system-ui,sans-serif']};
+function shade(c, k){ const n = parseInt(hex(c).slice(1), 16), f = x => Math.round(x * k).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); }
+function cardVars(c){
+  const d = design(c), light = d.theme === 'light' || (d.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  const t = light ? THEMES.light : THEMES.dark, a = hex(c.accent), f = FONTS[d.font] || FONTS.modern, r = {sharp:'4px', soft:'12px', round:'22px'}[d.corners] || '12px';
+  return `--bg:${t.bg};--panel:${t.panel};--chip:${t.chip};--line:${t.line};--text:${t.text};--mute:${t.mute};--acc:${a};--accink:${inkOn(a)};--acct:${light ? shade(a, .5) : a};--r:${r};--fh:${f[0]};--fb:${f[1]}`;
+}
+const linkKindName = k => ({website:'Website', booking:'Book a time', linkedin:'LinkedIn', facebook:'Facebook', instagram:'Instagram'}[k] || 'Link');
+function cardActions(c){
+  const it = (c.items || []).filter(i => i.card && String(i.value).trim());
+  const ph = it.find(i => i.grp === 'phone'), em = it.find(i => i.grp === 'email'), bk = it.find(i => i.grp === 'link' && i.kind === 'booking');
+  const quick = [];
+  if(ph){ quick.push({k:'call', label:'Call', href:href('call', ph.value), id:ph.id}); quick.push({k:'text', label:'Text', href:href('text', ph.value), id:ph.id}); }
+  if(em) quick.push({k:'email', label:'Email', href:href('email', em.value), id:em.id});
+  if(bk) quick.push({k:'booking', label:'Book', href:href('web', bk.value), id:bk.id, ext:true});
+  return {it, quick, used:new Set([ph, em, bk].filter(Boolean).map(i => i.id))};
+}
+function cardRow(i){
+  if(i.grp === 'phone') return {k:'call', label:i.label || 'Call', sub:i.value, href:href('call', i.value), id:i.id};
+  if(i.grp === 'email') return {k:'email', label:i.label || 'Email', sub:i.value, href:href('email', i.value), id:i.id};
+  if(i.grp === 'link') return {k:i.kind === 'booking' ? 'booking' : 'web', label:i.label || linkKindName(i.kind), sub:String(i.value).replace(/^https?:\/\//i, ''), href:href('web', i.value), id:i.id, ext:true};
+  if(i.grp === 'address') return {k:'pin', label:i.label || 'Address', sub:i.value, href:'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.value), id:i.id, ext:true};
+  return {k:'info', label:i.label || 'Info', sub:i.value, href:'', id:i.id};
+}
+/* One renderer for the live card and for the owner's preview. c has the shape card_public2 returns. */
+function cardHTML(c, o = {}){
+  const d = design(c), {it, quick, used} = cardActions(c);
+  const bg = p => p ? `background-image:url('${mediaUrl(p)}')` : '';
+  const sz = {m:96, l:120, xl:144}[d.size] || 120, rad = {circle:'50%', rounded:'22%', square:'8px'}[d.shape] || '50%';
+  const ring = d.ring === 'accent' ? 'border:4px solid var(--acc)' : d.ring === 'plain' ? 'border:4px solid var(--bg)' : 'border:0';
+  const bh = (d.layout === 'none' || d.layout === 'full' || d.banner === 'none') ? 0 : ({s:110, m:150, t:190}[d.bannerH] || 150);
+  const initials = (c.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const photo = `<div class="pphoto" style="width:${sz}px;height:${sz}px;border-radius:${rad};${ring};${bg(c.photo_path)}" ${c.photo_path ? `role="img" aria-label="${esc(c.name)}"` : ''}>${c.photo_path ? '' : esc(initials)}${c.logo_path ? `<span class="plogo" style="${bg(c.logo_path)}"></span>` : ''}</div>`;
+  const banner = bh ? `<div class="pbanner" style="height:${bh}px;${d.banner === 'solid' ? 'background:var(--acc)' : bg(c.banner_path)}"></div>` : '';
+  const sub = [c.title, c.company, c.location].filter(Boolean).join(' · ');
+  const names = `<div class="pnames"><h1>${esc(c.name)}</h1>${c.headline ? `<div class="headline">${esc(c.headline)}</div>` : ''}${sub ? `<div class="psub">${esc(sub)}</div>` : ''}</div>`;
+  let head;
+  if(d.layout === 'full') head = `<div class="pfull" style="${bg(c.photo_path)}"><div class="pfullin">${names}</div></div>`;
+  else if(d.layout === 'none') head = `<div class="phead prow" style="margin-top:20px">${photo}${names}</div>`;
+  else if(d.layout === 'side') head = `${banner}<div class="phead pside" style="margin-top:${bh ? -Math.round(sz / 2) : 20}px">${photo}${names}</div>`;
+  else head = `${banner}<div class="phead pcenter" style="margin-top:${bh ? -Math.round(sz * .55) : 20}px">${photo}${names}</div>`;
+  const ext = r => r.ext ? 'target="_blank" rel="noopener"' : '';
+  const quickHTML = d.buttons !== 'rows' && quick.length ? `<div class="pquick" style="grid-template-columns:repeat(${quick.length},1fr)">${quick.map(q => `<a class="pq" data-id="${esc(q.id)}" href="${esc(q.href)}" ${ext(q)}>${svg(q.k, 22)}<span>${q.label}</span></a>`).join('')}</div>` : '';
+  const rows = it.filter(i => d.buttons !== 'icons' || !used.has(i.id)).map(cardRow);
+  const rowsHTML = rows.map(r => r.href
+    ? `<a class="link" data-id="${esc(r.id)}" href="${esc(r.href)}" ${ext(r)}>${svg(r.k)}<div><b>${esc(r.label)}</b><span>${esc(r.sub)}</span></div></a>`
+    : `<div class="link">${svg(r.k)}<div><b>${esc(r.label)}</b><span>${esc(r.sub)}</span></div></div>`).join('');
+  const url = cardUrl(c.slug), ask = c.request_mode !== 'off';
+  return `<div class="pc" style="${cardVars(c)}">${head}<main class="pbody">
+      ${quickHTML}
+      <div class="${ask ? 'two' : 'col'}"><button class="btn pri" id="save">Save contact</button>${ask ? '<button class="btn out" id="xchg">Send me your info</button>' : ''}</div>
+      ${c.bio ? `<div><div class="plabel">ABOUT</div><div class="pbio">${esc(c.bio)}</div></div>` : ''}
+      ${(c.skills || []).length ? `<div class="chips">${c.skills.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
+      ${rowsHTML ? `<div class="col" style="gap:6px">${rowsHTML}</div>` : ''}
+      ${o.preview ? '' : `<div class="qrbox"><canvas id="qr" role="img" aria-label="QR code for this card"></canvas><div class="grow"><b>Scan to open this card</b><div class="mute small" style="word-break:break-all">${esc(url.replace(/^https?:\/\//, ''))}</div></div></div>`}
+      ${c.footer_line ? `<div class="foot">${esc(c.footer_line)}</div>` : ''}
+    </main></div>`;
+}
 async function publicView(){
   let c;
-  try{ c = await rpcPublic('card_public', {p_slug: SLUG}); }
+  try{ c = await rpcPublic('card_public2', {p_slug: SLUG}); }
   catch(e){ app.innerHTML = `<div class="center"><h1>${esc(APP_NAME)}</h1><p>Could not load this card: ${esc(e.message)}</p><button class="btn" id="retry">Try again</button></div>`; $('#retry').onclick = () => location.reload(); return; }
   if(!c){ app.innerHTML = '<div class="center"><h1>Card not found</h1><p class="mute">This card does not exist or is not published yet.</p></div>'; return; }
-  PUB = c; setAccent(c.accent);
-  document.title = (c.full_name || APP_NAME) + (c.headline ? ' – ' + c.headline : '');
-  const initials = (c.full_name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  const sub = [c.job_title, c.company, c.location].filter(Boolean).join(' · ');
-  const links = (c.links || []).filter(l => l.on_card && String(l.value).trim());
-  const url = cardUrl(c.slug);
-  app.innerHTML = `
-    <div class="banner" ${c.banner_path ? `style="background-image:url('${mediaUrl(c.banner_path)}')"` : ''}>
-      <div class="avatar" ${c.photo_path ? `style="background-image:url('${mediaUrl(c.photo_path)}')" role="img" aria-label="${esc(c.full_name)}"` : ''}>${c.photo_path ? '' : esc(initials)}</div>
-      ${c.logo_path ? `<div class="logo" style="background-image:url('${mediaUrl(c.logo_path)}')"></div>` : ''}
-    </div>
-    <main class="pbody">
-      <div>
-        <h1>${esc(c.full_name)}</h1>
-        ${c.headline ? `<div class="headline">${esc(c.headline)}</div>` : ''}
-        ${sub ? `<div class="mute" style="font-size:13px">${esc(sub)}</div>` : ''}
-      </div>
-      ${(c.skills || []).length ? `<div class="chips">${c.skills.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
-      <div class="two"><button class="btn pri" id="save">Save contact</button><button class="btn out" id="xchg">Send me your info</button></div>
-      <div class="col" style="gap:6px">${links.map(l => `
-        <a class="link" data-id="${esc(l.id)}" href="${esc(href(l.kind, l.value))}" ${(l.kind === 'booking' || l.kind === 'web') ? 'target="_blank" rel="noopener"' : ''}>
-          ${svg(l.kind)}<div><b>${esc(l.label || kindName(l.kind))}</b><span>${esc(linkSub(l))}</span></div></a>`).join('')}</div>
-      <div class="qrbox"><canvas id="qr" role="img" aria-label="QR code for this card"></canvas><div class="grow"><b>Scan to open this card</b><div class="mute small" style="word-break:break-all">${esc(url.replace(/^https?:\/\//, ''))}</div></div></div>
-      ${c.footer_line ? `<div class="foot">${esc(c.footer_line)}</div>` : ''}
-    </main>`;
+  PUB = c;
+  document.documentElement.style.cssText = cardVars(c);
+  document.title = (c.name || APP_NAME) + (c.headline ? ' – ' + c.headline : '');
+  app.innerHTML = cardHTML(c);
   $('#save').onclick = saveContact;
-  $('#xchg').onclick = () => exchangeSheet(false);
-  app.querySelectorAll('a.link').forEach(a => a.addEventListener('click', () => track('tap', a.dataset.id)));
-  drawQR($('#qr'), url, 216).catch(() => { const b = $('.qrbox'); if(b) b.remove(); });
+  if($('#xchg')) $('#xchg').onclick = () => exchangeSheet(false);
+  app.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', () => track('tap', a.dataset.id)));
+  drawQR($('#qr'), cardUrl(c.slug), 216).catch(() => { const b = $('.qrbox'); if(b) b.remove(); });
   let first = true;
   try{ first = !sessionStorage.getItem('cv-' + c.slug); if(first) sessionStorage.setItem('cv-' + c.slug, '1'); }catch{}
   if(first) track('view');
-  // Required contact request: opens on every visit until this visitor has sent their info from this device.
+  // Contact request. required: every visit until this visitor has sent. optional: once per visit, can be skipped. off: never.
   let sent = false; try{ sent = !!localStorage.getItem('cx-' + c.slug); }catch{}
-  if(!sent) setTimeout(() => { if(sheetEl.hidden) exchangeSheet(true); }, 800);
+  if(!sent && (c.request_mode === 'required' || (c.request_mode === 'optional' && first))) setTimeout(() => { if(sheetEl.hidden) exchangeSheet(true); }, 800);
 }
 const vesc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
 const oneLine = s => String(s || '').replace(/[\r\n]+/g, ' ');
@@ -221,15 +294,16 @@ async function photoB64(path){
   }catch{ return ''; }
 }
 async function buildVCard(c){
-  const parts = (c.full_name || '').trim().split(/\s+/); const last = parts.length > 1 ? parts.pop() : ''; const first = parts.join(' ');
-  const L = ['BEGIN:VCARD', 'VERSION:3.0', `N:${vesc(last)};${vesc(first)};;;`, 'FN:' + vesc(c.full_name)];
+  const parts = (c.name || '').trim().split(/\s+/); const last = parts.length > 1 ? parts.pop() : ''; const first = parts.join(' ');
+  const L = ['BEGIN:VCARD', 'VERSION:3.0', `N:${vesc(last)};${vesc(first)};;;`, 'FN:' + vesc(c.name)];
   if(c.company) L.push('ORG:' + vesc(c.company));
-  if(c.job_title) L.push('TITLE:' + vesc(c.job_title));
-  const seen = new Set();
-  for(const l of (c.links || []).filter(l => l.in_vcard && String(l.value).trim())){
-    if(l.kind === 'call' || l.kind === 'text'){ const d = digits(l.value); if(d && !seen.has(d)){ seen.add(d); L.push('TEL;TYPE=CELL:' + d); } }
-    else if(l.kind === 'email') L.push('EMAIL;TYPE=WORK:' + oneLine(l.value));
-    else L.push('URL:' + oneLine(href(l.kind, l.value)));
+  if(c.title) L.push('TITLE:' + vesc(c.title));
+  const seen = new Set(), work = l => /work|office|business/i.test(l || '');
+  for(const i of (c.items || []).filter(i => i.vcf && String(i.value).trim())){
+    if(i.grp === 'phone'){ const d = digits(i.value); if(d && !seen.has(d)){ seen.add(d); L.push(`TEL;TYPE=${work(i.label) ? 'WORK' : 'CELL'}:` + d); } }
+    else if(i.grp === 'email') L.push(`EMAIL;TYPE=${/personal|home/i.test(i.label || '') ? 'HOME' : 'WORK'}:` + oneLine(i.value));
+    else if(i.grp === 'link') L.push('URL:' + oneLine(href('web', i.value)));
+    else if(i.grp === 'address') L.push('ADR;TYPE=WORK:;;' + vesc(oneLine(i.value)) + ';;;;');
   }
   L.push('URL:' + cardUrl(c.slug));
   if(c.headline) L.push('NOTE:' + vesc(c.headline));
@@ -238,38 +312,43 @@ async function buildVCard(c){
 }
 async function saveContact(){
   const b = $('#save'); b.disabled = true;
-  try{ const v = await buildVCard(PUB); download(new Blob([v], {type:'text/vcard'}), (PUB.full_name || 'contact').replace(/[^\w .-]+/g, '').trim() + '.vcf'); track('save'); }
+  try{ const v = await buildVCard(PUB); download(new Blob([v], {type:'text/vcard'}), (PUB.name || 'contact').replace(/[^\w .-]+/g, '').trim() + '.vcf'); track('save'); }
   catch{ toast('Could not build the contact file'); }
   b.disabled = false;
 }
 function exchangeSheet(auto){
-  const who = esc((PUB.full_name || '').split(' ')[0] || 'me');
-  if(auto) sheetEl.dataset.lock = '1'; else delete sheetEl.dataset.lock;
+  const who = esc((PUB.goes_by || (PUB.name || '').split(' ')[0] || 'me')), locked = auto && PUB.request_mode === 'required', qs = PUB.questions || [];
+  if(locked) sheetEl.dataset.lock = '1'; else delete sheetEl.dataset.lock;
+  const qHTML = qs.map((q, n) => q.type === 'choice' && (q.options || []).length
+    ? `<label class="f">${esc(q.label)}<select name="q${n}"><option value="">Choose…</option>${q.options.map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`
+    : `<label class="f">${esc(q.label)}<input type="text" name="q${n}" maxlength="200"></label>`).join('');
   openSheet(`
     <h2>${auto ? 'Thanks for connecting' : 'Send ' + who + ' your info'}</h2>
-    ${auto ? `<p class="mute" style="margin:0">Share your info to view ${who}'s card.</p>` : ''}
+    ${auto ? `<p class="mute" style="margin:0">${locked ? `Share your info to view ${who}'s card.` : `Share your info so ${who} can follow up with you.`}</p>` : ''}
     <form id="xf" class="col" novalidate>
       <label class="f">Name<input type="text" name="name" autocomplete="name" maxlength="120" required></label>
       <label class="f">Phone<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label>
       <label class="f">Email<input type="email" name="email" autocomplete="email" maxlength="200"></label>
+      ${qHTML}
       <label class="f">Company (optional)<input type="text" name="company" autocomplete="organization" maxlength="120"></label>
-      <label class="f">Note (optional)<textarea name="note" maxlength="500" placeholder="What are you looking for?"></textarea></label>
+      <label class="f">Note (optional)<textarea name="note" maxlength="500"></textarea></label>
       <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <div class="err" id="xerr" role="alert"></div>
-      ${auto ? '<button class="btn pri" id="xsend">Send and view card</button>' : '<div class="two"><button type="button" class="btn" id="xcancel">Cancel</button><button class="btn pri" id="xsend">Send</button></div>'}
+      ${locked ? '<button class="btn pri" id="xsend">Send and view card</button>' : `<div class="two"><button type="button" class="btn" id="xcancel">${auto ? 'Not now' : 'Cancel'}</button><button class="btn pri" id="xsend">Send</button></div>`}
     </form>`);
-  if(!auto) $('#xcancel').onclick = closeSheet;
+  if(!locked) $('#xcancel').onclick = closeSheet;
   $('#xf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = $('#xerr'), b = $('#xsend'); er.textContent = '';
     const name = String(f.get('name') || '').trim(), phone = String(f.get('phone') || '').trim(), email = String(f.get('email') || '').trim();
     if(!name){ er.textContent = 'Please enter your name.'; return; }
     if(!phone && !email){ er.textContent = 'Please enter a phone number or an email.'; return; }
+    const answers = {}; qs.forEach((q, n) => { const v = String(f.get('q' + n) || '').trim(); if(v) answers[q.key] = v; });
     b.disabled = true;
     try{
-      if(!f.get('website')) await rpcPublic('card_exchange', {p_slug: SLUG, p_name: name, p_phone: phone, p_email: email, p_company: String(f.get('company') || ''), p_note: String(f.get('note') || ''), p_place: ''});
+      if(!f.get('website')) await rpcPublic('card_exchange2', {p_slug: SLUG, p_name: name, p_phone: phone, p_email: email, p_company: String(f.get('company') || ''), p_note: String(f.get('note') || ''), p_answers: answers});
       try{ localStorage.setItem('cx-' + SLUG, '1'); }catch{}
       delete sheetEl.dataset.lock;
-      openSheet(`<h2>Sent</h2><p class="mute">Thanks, ${esc(name.split(' ')[0])}. Your info is on its way.</p><button class="btn pri" id="xdone">${auto ? 'View card' : 'Done'}</button>`); $('#xdone').onclick = closeSheet;
+      openSheet(`<h2>Sent</h2><p class="mute">Thanks, ${esc(name.split(' ')[0])}. Your info is on its way.</p><button class="btn pri" id="xdone">${locked ? 'View card' : 'Done'}</button>`); $('#xdone').onclick = closeSheet;
     }catch(x){ er.textContent = x.message; b.disabled = false; }
   };
 }
@@ -278,7 +357,7 @@ function exchangeSheet(auto){
    OWNER APP  (sign-in follows "09 Standard – Sign-in & Access")
    ===================================================================== */
 let sb = null;
-const S = {user:null, card:null, links:[], contacts:[], tab:'card', stage:'all', q:'', days:7, insights:null};
+const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], cur:null, tab:'cards', crm:'contacts', stage:'all', q:'', days:7};
 let D = null; // working copy of the card being edited
 const RECOVERY = /type=recovery/.test(location.hash);
 /* Shared sign-in across the family apps: the session lives in a cookie on .turnerjonesmgmt.com.
@@ -367,142 +446,306 @@ function errorScreen(e){
 }
 async function signOutLocal(){ await sb.auth.signOut({scope:'local'}); S.user = null; authScreen(); }
 const need = r => { if(r.error) throw r.error; return r.data; };
-async function loadCard(){ return need(await sb.from('card_profiles').select('*').eq('owner_id', S.user.id).maybeSingle()); }
-async function loadLinks(){ S.links = need(await sb.from('card_links').select('*').eq('card_id', S.card.id).order('sort').order('id')); }
+/* Card types are starting points only. Anything can be changed on the card afterwards. */
+const Q_RE = [
+  {key:'intent', label:'Buying, selling or both?', type:'choice', options:['Buying','Selling','Both','Just looking'], on:true},
+  {key:'area', label:'Area of interest', type:'text', options:[], on:true},
+  {key:'price', label:'Price range', type:'choice', options:['Under $200k','$200k to $350k','$350k to $500k','Over $500k'], on:true},
+  {key:'timeline', label:'Timeline', type:'choice', options:['Now','1 to 3 months','3 to 6 months','6+ months'], on:true},
+  {key:'preapproved', label:'Pre-approved?', type:'choice', options:['Yes','No','Paying cash'], on:false}];
+const TYPES = {
+  'Real estate':       {accent:'#E0B15C', mode:'required', q:Q_RE, suffix:''},
+  'Personal IT':       {accent:'#5FA8E8', mode:'optional', q:[{key:'need', label:'What do you need help with?', type:'text', options:[], on:true}], suffix:'it'},
+  'AU IT':             {accent:'#F08A3C', mode:'off', q:[], suffix:'au'},
+  'Church / ministry': {accent:'#B79CF0', mode:'optional', q:[], suffix:'ministry'},
+  'Personal':          {accent:'#7FD1A8', mode:'off', q:[], suffix:'personal'}};
+const GROUPS = [['phone','Phones','Mobile','tel','Number'], ['email','Emails','Work','email','Email address'], ['address','Addresses','Mailing','text','Street, city, state, ZIP'],
+                ['link','Links and social','Label','text','Web address'], ['other','Other','Label','text','Value']];
+const LINK_KINDS = [['website','Website'], ['booking','Booking'], ['linkedin','LinkedIn'], ['facebook','Facebook'], ['instagram','Instagram'], ['other','Other']];
+const PHOTO_KINDS = [['headshot','Headshots','photo_path'], ['banner','Banners','banner_path'], ['logo','Logos','logo_path']];
+const DOPTS = [
+  ['layout','Banner and photo layout',[['centered','Centered'],['side','Side photo'],['full','Full photo'],['none','No banner']]],
+  ['shape','Photo shape',[['circle','Circle'],['rounded','Rounded square'],['square','Square']]],
+  ['size','Photo size',[['m','Medium'],['l','Large'],['xl','Extra large']]],
+  ['ring','Photo ring',[['accent','Accent ring'],['plain','Plain'],['none','None']]],
+  ['banner','Banner',[['photo','Photo'],['solid','Solid color'],['none','None']]],
+  ['bannerH','Banner height',[['s','Short'],['m','Medium'],['t','Tall']]],
+  ['theme','Theme',[['dark','Dark'],['light','Light'],['auto','Match phone']]],
+  ['font','Font',[['modern','Modern'],['serif','Classic serif'],['rounded','Rounded']]],
+  ['buttons','Buttons',[['icons','Icon row'],['rows','Full-width rows'],['both','Both']]],
+  ['corners','Corners',[['sharp','Sharp'],['soft','Soft'],['round','Round']]]];
+const SWATCHES = ['#E0B15C','#5FA8E8','#7FD1A8','#B79CF0','#F09A8A','#F08A3C'];
+let I = null; // working copy of My info
+const clone = x => JSON.parse(JSON.stringify(x));
+const cur = () => S.cards.find(c => c.id === S.cur) || S.cards[0];
+const cardName = id => { const c = S.cards.find(x => x.id === id); return c ? c.name : ''; };
+const main = () => $('#crmmain') || $('#main');
 async function loadContacts(){ S.contacts = need(await sb.from('card_contacts').select('*').eq('owner_id', S.user.id).order('met_at', {ascending:false}).limit(2000)); }
-function resetDraft(){
-  const c = S.card;
-  D = {slug:c.slug, full_name:c.full_name, headline:c.headline, job_title:c.job_title, company:c.company, location:c.location, footer_line:c.footer_line,
-       skillsText:(c.skills || []).join(', '), accent:hex(c.accent), published:!!c.published, links:S.links.map(l => ({...l}))};
+async function loadAll(){
+  const uid = S.user.id;
+  const [pe, it, ph, ca, co] = await Promise.all([
+    sb.from('card_people').select('*').eq('owner_id', uid).maybeSingle(),
+    sb.from('card_info_items').select('*').eq('owner_id', uid).order('sort').order('id'),
+    sb.from('card_photos').select('*').eq('owner_id', uid).order('created_at'),
+    sb.from('card_profiles').select('*').eq('owner_id', uid).order('created_at'),
+    sb.from('card_contacts').select('*').eq('owner_id', uid).order('met_at', {ascending:false}).limit(2000)]);
+  S.people = need(pe) || {full_name:'', goes_by:'', bio:''}; S.items = need(it); S.photos = need(ph); S.cards = need(ca); S.contacts = need(co);
+}
+function draftInfo(){ I = {full_name:S.people.full_name || '', goes_by:S.people.goes_by || '', bio:S.people.bio || '', items:S.items.map(x => ({...x}))}; }
+function draftCard(){
+  const c = cur();
+  D = {id:c.id, name:c.name, type:c.type, slug:c.slug, published:!!c.published, headline:c.headline, job_title:c.job_title, company:c.company, location:c.location,
+       footer_line:c.footer_line, skillsText:(c.skills || []).join(', '), accent:hex(c.accent), photo_path:c.photo_path, banner_path:c.banner_path, logo_path:c.logo_path,
+       request_mode:c.request_mode, show:clone(c.show || {}), design:{...DESIGN_DEFAULT, ...(c.design || {})},
+       questions:(c.questions || []).map(q => ({key:q.key, label:q.label || '', type:q.type === 'choice' ? 'choice' : 'text', optText:(q.options || []).join(', '), on:!!q.on}))};
 }
 async function start(){
   app.innerHTML = '<div class="center mute">Loading…</div>';
   try{
     if(!need(await sb.rpc('card_gate'))) return waiting();
-    let c = await loadCard();
-    if(!c){ need(await sb.rpc('card_start_blank')); c = await loadCard(); if(!c) return waiting(); }
-    S.card = c;
-    await Promise.all([loadLinks(), loadContacts()]);
-    resetDraft(); setAccent(c.accent); render();
+    await loadAll();
+    if(!S.cards.length){ need(await sb.rpc('card_start_blank')); await loadAll(); if(!S.cards.length) return waiting(); }
+    if(!S.cards.some(c => c.id === S.cur)) S.cur = S.cards[0].id;
+    draftInfo(); draftCard(); render();
   }catch(e){ errorScreen(e); }
 }
 
 /* ---------------- shell ---------------- */
-const TABS = [['card','My card'],['contacts','Contacts'],['follow','Follow-ups'],['insights','Insights']];
+const TABS = [['info','My info'], ['cards','Cards'], ['setup','Setup'], ['design','Design'], ['crm','Contacts']];
 function render(){
-  const newCount = S.contacts.filter(c => c.is_new).length;
+  const newCount = S.contacts.filter(c => c.is_new).length, perCard = S.tab === 'setup' || S.tab === 'design';
   app.innerHTML = `
     <div class="top"><h1 style="font-size:20px">${esc(TABS.find(t => t[0] === S.tab)[1])}</h1>
-      <a class="small" id="pubstate" href="${esc(cardUrl(S.card.slug))}" target="_blank" rel="noopener">${S.card.published ? 'View card' : 'Not published'}</a></div>
+      ${perCard ? `<select id="pick" aria-label="Card being edited" style="width:auto;max-width:190px">${S.cards.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="main" id="main"></div>
-    <nav class="nav"><div>${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'contacts' && newCount ? ' (' + newCount + ')' : ''}</button>`).join('')}</div></nav>`;
-  ({card:tabCard, contacts:tabContacts, follow:tabFollow, insights:tabInsights})[S.tab]();
+    <nav class="nav"><div>${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'crm' && newCount ? ' (' + newCount + ')' : ''}</button>`).join('')}</div></nav>`;
+  ({info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:tabCrm})[S.tab]();
 }
-const main = () => $('#main');
 
-/* ---------------- tab: my card ---------------- */
-function tabCard(){
-  const c = S.card, url = cardUrl(c.slug);
-  const tile = (k, label) => `<label class="tile grow" ${c[k + '_path'] ? `style="background-image:url('${mediaUrl(c[k + '_path'])}')"` : ''}><span>${label}</span><input type="file" accept="image/*" data-img="${k}" aria-label="Upload ${label}"></label>`;
-  const inp = (f, label, ph = '') => `<label class="f">${label}<input type="text" data-f="${f}" value="${esc(D[f])}" placeholder="${esc(ph)}" maxlength="160"></label>`;
+/* ---------------- tab: my info ---------------- */
+function tabInfo(){
   main().innerHTML = `
-    <div class="sec">
-      <div class="row"><label class="tick grow" style="color:var(--text);font-size:14px"><input type="checkbox" data-f="published" ${D.published ? 'checked' : ''}> Published (anyone with the link can see it). Saves right away.</label></div>
-      <div class="row"><input type="text" readonly value="${esc(url)}" aria-label="Card link" class="grow"><button class="btn sm" data-act="copylink">Copy</button></div>
-      <div class="row">${tile('photo', 'Photo')}${tile('banner', 'Banner')}${tile('logo', 'Logo')}</div>
-    </div>
-    <div class="sec">
-      ${inp('full_name', 'Full name')}
-      ${inp('headline', 'Headline')}
-      <div class="two">${inp('job_title', 'Job title')}${inp('company', 'Company')}</div>
-      ${inp('location', 'Location')}
-      ${inp('skillsText', 'Skills (comma separated, up to 8)')}
-      <label class="f">Footer line (license, brokerage disclosure)<textarea data-f="footer_line" maxlength="300">${esc(D.footer_line)}</textarea></label>
-      <div class="row"><label class="f grow">Card address<input type="text" data-f="slug" value="${esc(D.slug)}" maxlength="32" autocapitalize="none" spellcheck="false"></label>
-        <label class="f">Accent<input type="color" data-f="accent" value="${esc(D.accent)}"></label></div>
-    </div>
-    <div class="sec"><div class="row"><h2 class="grow">Links</h2><button class="btn sm" data-act="addlink">Add link</button></div>
-      <div class="col" id="links"></div>
-      <p class="mute small" style="margin:0">"On card" shows the button. "In contact" puts it in the saved contact file.</p></div>
-    <div class="sec"><button class="btn pri" data-act="savecard">Save card</button></div>
-    <div class="sec"><h2>QR code</h2><div class="row"><canvas id="oqr" style="width:120px;height:120px;border-radius:8px;background:#fff"></canvas>
-      <div class="col grow"><span class="mute small">Opens ${esc(url.replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="qrpng">Download PNG</button></div></div></div>
-    <div class="sec"><div class="row"><h2 class="grow">Email signature</h2><button class="btn sm" data-act="copysig">Copy</button></div><div class="sig" id="sig">${sigHTML()}</div></div>
-    <div class="sec"><h2>Account</h2><span class="mute small">Signed in as ${esc(S.user.email)} · build ${BUILD}</span>
-      <div class="row wrap"><button class="btn sm" data-act="chpw">Change password</button><button class="btn sm" data-act="out">Sign out</button><button class="btn sm danger" data-act="outall">Sign out everywhere</button></div></div>`;
-  drawLinks();
-  drawQR($('#oqr'), url, 720).catch(() => {});
+    <div class="sec"><p class="mute small" style="margin:0">Enter everything once here. Each card picks what it shows on its Setup tab.</p>
+      <label class="f">Full name<input type="text" data-if="full_name" value="${esc(I.full_name)}" maxlength="120"></label>
+      <label class="f">Goes by<input type="text" data-if="goes_by" value="${esc(I.goes_by)}" maxlength="60"></label>
+      <label class="f">Short bio<textarea data-if="bio" maxlength="1200">${esc(I.bio)}</textarea></label></div>
+    ${GROUPS.map(g => `<div class="sec"><div class="row"><h2 class="grow">${g[1]}</h2><button class="btn sm" data-act="additem" data-grp="${g[0]}">Add</button></div><div class="col" id="g-${g[0]}"></div></div>`).join('')}
+    <div class="sec"><button class="btn pri" data-act="saveinfo">Save my info</button></div>
+    <div class="sec"><h2>Photo library</h2><p class="mute small" style="margin:0">Upload once. Pick which photo each card uses on its Design tab.</p>
+      ${PHOTO_KINDS.map(k => `<div class="small mute">${k[1]}</div><div class="pgrid">${S.photos.filter(p => p.kind === k[0]).map(p => `<div class="pth ${k[0]}" style="background-image:url('${mediaUrl(p.path)}')"><button class="btn sm danger" data-act="delphoto" data-id="${p.id}" aria-label="Remove photo">Remove</button></div>`).join('')}
+        <label class="pth add">Add<input type="file" accept="image/*" data-up="${k[0]}" aria-label="Upload to ${k[1]}"></label></div>`).join('')}</div>`;
+  drawItems();
 }
-function drawLinks(){
-  const el = $('#links'); if(!el) return;
-  el.innerHTML = D.links.length ? D.links.map((l, i) => `
-    <div class="lrow" data-i="${i}">
-      <select data-lf="kind" aria-label="Type">${KINDS.map(k => `<option value="${k[0]}" ${l.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
-      <input type="text" data-lf="label" value="${esc(l.label)}" placeholder="Button label" maxlength="60" aria-label="Label">
-      <input class="full" type="text" data-lf="value" value="${esc(l.value)}" placeholder="Phone number, email or web address" maxlength="400" aria-label="Value">
-      <div class="full row wrap"><label class="tick"><input type="checkbox" data-lf="on_card" ${l.on_card ? 'checked' : ''}>On card</label>
-        <label class="tick grow"><input type="checkbox" data-lf="in_vcard" ${l.in_vcard ? 'checked' : ''}>In contact</label>
-        <button class="btn sm" data-act="lup" aria-label="Move up">Up</button><button class="btn sm" data-act="ldown" aria-label="Move down">Down</button><button class="btn sm danger" data-act="ldel">Remove</button></div>
-    </div>`).join('') : '<span class="mute small">No links yet.</span>';
+function drawItems(){
+  for(const g of GROUPS){
+    const el = $('#g-' + g[0]); if(!el) continue;
+    el.innerHTML = I.items.map((x, i) => x.grp !== g[0] ? '' : `<div class="irow" data-i="${i}">
+        ${g[0] === 'link' ? `<select data-xf="kind" aria-label="Kind of link">${LINK_KINDS.map(k => `<option value="${k[0]}" ${x.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>` : ''}
+        <input type="text" data-xf="label" value="${esc(x.label)}" placeholder="${g[2]}" maxlength="60" aria-label="Label">
+        <input type="${g[3]}" data-xf="value" value="${esc(x.value)}" placeholder="${g[4]}" maxlength="400" aria-label="${g[4]}">
+        <button class="btn sm danger" data-act="delitem">Remove</button></div>`).join('') || '<span class="mute small">None yet.</span>';
+  }
 }
-function sigHTML(){
-  const c = S.card, url = cardUrl(c.slug), call = S.links.find(l => l.kind === 'call'), em = S.links.find(l => l.kind === 'email');
-  const line2 = [c.job_title, c.company].filter(Boolean).join(' | ');
-  const line3 = [call && call.value, em && em.value].filter(Boolean).join(' · ');
-  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#222222;font-size:13px;line-height:1.35"><tr>` +
-    (c.photo_path ? `<td style="padding-right:12px;vertical-align:top"><img src="${mediaUrl(c.photo_path)}" width="64" height="64" alt="" style="display:block;border-radius:32px"></td>` : '') +
-    `<td style="vertical-align:top"><div style="font-size:16px;font-weight:bold;color:#111111">${esc(c.full_name)}</div>` +
-    (c.headline ? `<div style="color:#8A6A1E">${esc(c.headline)}</div>` : '') +
-    (line2 ? `<div>${esc(line2)}</div>` : '') + (line3 ? `<div>${esc(line3)}</div>` : '') +
-    `<div style="margin-top:6px"><a href="${esc(url)}" style="color:#0B57D0;font-weight:bold">View my business card</a></div></td></tr></table>`;
+async function saveInfo(btn){
+  btn.disabled = true;
+  try{
+    const uid = S.user.id, pe = {owner_id:uid, full_name:I.full_name.trim(), goes_by:I.goes_by.trim(), bio:I.bio.trim()};
+    need(await sb.from('card_people').upsert(pe));
+    const rows = I.items.filter(x => String(x.value).trim()).map((x, i) => ({id:x.id, owner_id:uid, grp:x.grp, kind:x.grp === 'link' ? (x.kind || 'website') : '', label:String(x.label).trim(), value:String(x.value).trim(), sort:i}));
+    const gone = S.items.filter(o => !rows.some(r => r.id === o.id)).map(o => o.id);
+    if(gone.length) need(await sb.from('card_info_items').delete().in('id', gone));
+    if(rows.length) need(await sb.from('card_info_items').upsert(rows));
+    need(await sb.from('card_profiles').update({full_name:pe.full_name}).eq('owner_id', uid));
+    await loadAll(); draftInfo(); draftCard(); toast('Saved'); render();
+  }catch(e){ toast(e.message || 'Could not save'); btn.disabled = false; }
 }
 async function shrink(file, kind){
   const im = await new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('This browser cannot read that image. Try a JPG or PNG.')); }; i.src = u; });
   const cv = document.createElement('canvas'), g = cv.getContext('2d');
-  if(kind === 'photo'){ const s = Math.min(im.width, im.height); cv.width = cv.height = Math.min(480, s); g.drawImage(im, (im.width - s)/2, (im.height - s)/2, s, s, 0, 0, cv.width, cv.height); }
-  else { const max = kind === 'banner' ? 1200 : 240, k = Math.min(1, max / (kind === 'banner' ? im.width : Math.max(im.width, im.height))); cv.width = Math.max(1, Math.round(im.width*k)); cv.height = Math.max(1, Math.round(im.height*k)); g.drawImage(im, 0, 0, cv.width, cv.height); }
+  if(kind === 'headshot'){ const s = Math.min(im.width, im.height); cv.width = cv.height = Math.min(640, s); g.drawImage(im, (im.width - s)/2, (im.height - s)/2, s, s, 0, 0, cv.width, cv.height); }
+  else { const max = kind === 'banner' ? 1400 : 240, k = Math.min(1, max / (kind === 'banner' ? im.width : Math.max(im.width, im.height))); cv.width = Math.max(1, Math.round(im.width*k)); cv.height = Math.max(1, Math.round(im.height*k)); g.drawImage(im, 0, 0, cv.width, cv.height); }
   const mime = kind === 'logo' ? 'image/png' : 'image/jpeg';
   const blob = await new Promise(res => cv.toBlob(res, mime, 0.86)); if(!blob) throw new Error('Could not process that image.');
   return {blob, mime, ext: kind === 'logo' ? 'png' : 'jpg'};
 }
-async function uploadImage(kind, file){
+async function uploadPhoto(kind, file){
   try{
     toast('Uploading…');
-    const {blob, mime, ext} = await shrink(file, kind), col = kind + '_path', old = S.card[col];
-    const path = `${S.user.id}/${kind}-${Date.now()}.${ext}`;
+    const {blob, mime, ext} = await shrink(file, kind), path = `${S.user.id}/${kind}-${Date.now()}.${ext}`;
     need(await sb.storage.from(BUCKET).upload(path, blob, {contentType: mime, cacheControl: '31536000'}));
-    S.card = need(await sb.from('card_profiles').update({[col]: path}).eq('id', S.card.id).select().single());
-    if(old) sb.storage.from(BUCKET).remove([old]).catch(() => {});
-    toast('Image saved'); render();
+    need(await sb.from('card_photos').insert({owner_id:S.user.id, kind, path}));
+    S.photos = need(await sb.from('card_photos').select('*').eq('owner_id', S.user.id).order('created_at'));
+    toast('Photo added'); render();
   }catch(e){ toast(e.message || 'Upload failed'); }
+}
+async function deletePhoto(id){
+  const p = S.photos.find(x => x.id === id); if(!p) return;
+  try{
+    const col = PHOTO_KINDS.find(k => k[0] === p.kind)[2];
+    need(await sb.from('card_profiles').update({[col]: null}).eq('owner_id', S.user.id).eq(col, p.path));
+    need(await sb.from('card_photos').delete().eq('id', id));
+    sb.storage.from(BUCKET).remove([p.path]).catch(() => {});
+    await loadAll(); draftCard(); toast('Photo removed'); render();
+  }catch(e){ toast(e.message || 'Could not remove'); }
+}
+
+/* ---------------- tab: cards ---------------- */
+function tabCards(){
+  main().innerHTML = `
+    <div class="sec" style="border:0"><div class="row"><span class="mute small grow">${S.cards.length} of 12 cards</span><button class="btn sm pri" data-act="newcard">New card</button></div>
+      ${S.cards.map(c => { const d = design(c), n = S.contacts.filter(x => x.card_id === c.id).length; return `
+      <div class="cardrow"><div class="cthumb" style="background:${d.theme === 'light' ? '#F6F4EE' : '#0F1620'}"><span style="background:${hex(c.accent)}"></span></div>
+        <div class="col grow" style="gap:3px;min-width:0"><div class="row"><b style="font-size:15px">${esc(c.name)}</b><span class="st ${c.published ? 'closed' : 'network'}">${c.published ? 'Live' : 'Draft'}</span></div>
+          <span class="mute small">Type: ${esc(c.type)} · ${n} contact${n === 1 ? '' : 's'}</span><span class="mute small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">?u=${esc(c.slug)}</span>
+          <div class="row wrap" style="gap:6px;padding-top:4px"><button class="btn sm" data-act="editcard" data-id="${c.id}">Edit</button><button class="btn sm" data-act="sharecard" data-id="${c.id}">Share</button><button class="btn sm" data-act="copycard" data-id="${c.id}">Copy</button><button class="btn sm danger" data-act="delcard" data-id="${c.id}">Delete</button></div></div></div>`; }).join('')}
+      <p class="mute small" style="margin:6px 0 0">A type is a starting point: the accent color and what the contact request asks. Change anything on a card after you make it.</p></div>`;
+}
+function newCardSheet(){
+  const base = (S.cards[0] && S.cards[0].slug.split('-')[0]) || 'card';
+  openSheet(`<div class="row"><h2 class="grow">New card</h2><button class="btn sm" id="ncclose">Close</button></div>
+    <label class="f">Type<select id="nctype">${Object.keys(TYPES).map(t => `<option>${esc(t)}</option>`).join('')}<option value="__custom">My own type…</option></select></label>
+    <label class="f" id="nccustomwrap" hidden>Your type name<input type="text" id="nccustom" maxlength="40"></label>
+    <label class="f">Card name<input type="text" id="ncname" maxlength="40"></label>
+    <label class="f">Card address<input type="text" id="ncslug" maxlength="32" autocapitalize="none" spellcheck="false"></label>
+    <div class="err" id="ncerr" role="alert"></div><button class="btn pri" id="ncsave">Create card</button>`);
+  const sync = () => { const t = $('#nctype').value, custom = t === '__custom'; $('#nccustomwrap').hidden = !custom;
+    const name = custom ? $('#nccustom').value.trim() : t; $('#ncname').value = name;
+    const suf = custom ? name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : TYPES[t].suffix; $('#ncslug').value = suf ? base + '-' + suf : base + '-2'; };
+  $('#nctype').onchange = sync; $('#nccustom').oninput = sync; $('#ncclose').onclick = closeSheet; sync();
+  $('#ncsave').onclick = async () => {
+    const t = $('#nctype').value, type = t === '__custom' ? $('#nccustom').value.trim() : t, name = $('#ncname').value.trim(), er = $('#ncerr');
+    if(!type || !name){ er.textContent = 'Give the card a type and a name.'; return; }
+    const pre = TYPES[type] || {accent:'#E0B15C', mode:'optional', q:[]};
+    const show = {bio:{card:true, vcf:false}}; S.items.forEach(x => show[x.id] = {card:true, vcf:true});
+    const first = k => (S.photos.find(p => p.kind === k) || {}).path || null;
+    await createCard(name, type, $('#ncslug').value, {accent:pre.accent, request_mode:pre.mode, questions:pre.q, show, photo_path:first('headshot'), banner_path:first('banner'), logo_path:first('logo')}, er);
+  };
+}
+async function createCard(name, type, slug, patch, er){
+  try{
+    const id = need(await sb.rpc('card_new', {p_name:name, p_type:type, p_slug:slug}));
+    need(await sb.from('card_profiles').update(patch).eq('id', id));
+    await loadAll(); S.cur = id; draftCard(); closeSheet(); S.tab = 'setup'; toast('Card created. It is a draft until you publish it.'); render();
+  }catch(e){ if(er) er.textContent = e.message; else toast(e.message); }
+}
+
+/* ---------------- tab: setup (the card picked at the top) ---------------- */
+function tabSetup(){
+  const url = cardUrl(D.slug), inp = (f, label, max = 160) => `<label class="f">${label}<input type="text" data-f="${f}" value="${esc(D[f])}" maxlength="${max}"></label>`;
+  const sw = (id, w) => `<label class="tog"><input type="checkbox" data-show="${esc(id)}" data-w="${w}" ${D.show[id] && D.show[id][w] ? 'checked' : ''}><span class="hp">${w === 'card' ? 'On card' : 'In saved contact'}</span></label>`;
+  main().innerHTML = `
+    <div class="sec">
+      <div class="two">${inp('name', 'Card name', 40)}<label class="f">Type<input type="text" data-f="type" value="${esc(D.type)}" maxlength="40" list="typelist"><datalist id="typelist">${Object.keys(TYPES).map(t => `<option value="${esc(t)}">`).join('')}</datalist></label></div>
+      <label class="f">Card address<input type="text" data-f="slug" value="${esc(D.slug)}" maxlength="32" autocapitalize="none" spellcheck="false"></label>
+      <label class="tick" style="color:var(--text);font-size:14px"><input type="checkbox" data-f="published" ${D.published ? 'checked' : ''}> Published (anyone with the link can see it). Saves right away.</label>
+      <div class="row"><input type="text" readonly value="${esc(url)}" aria-label="Card link" class="grow"><button class="btn sm" data-act="copylink">Copy</button></div>
+    </div>
+    <div class="sec"><h2>Card details</h2>
+      ${inp('headline', 'Headline')}
+      <div class="two">${inp('job_title', 'Title')}${inp('company', 'Company')}</div>
+      ${inp('location', 'Area served')}
+      ${inp('skillsText', 'Tags (comma separated, up to 8)')}
+      <label class="f">Footer line (license, disclosure)<textarea data-f="footer_line" maxlength="300">${esc(D.footer_line)}</textarea></label>
+    </div>
+    <div class="sec"><div class="row"><h2 class="grow">What this card shows</h2><span class="colh">On card</span><span class="colh">In saved contact</span></div>
+      <div class="srow"><div class="grow"><b>Short bio</b><span>${esc(S.people.bio || 'Not set')}</span></div>${sw('bio', 'card')}<span class="tog"></span></div>
+      ${S.items.map(x => `<div class="srow"><div class="grow"><b>${esc(x.label || (GROUPS.find(g => g[0] === x.grp) || [])[1] || '')}</b><span>${esc(x.value)}</span></div>${sw(x.id, 'card')}${x.grp === 'other' ? '<span class="tog"></span>' : sw(x.id, 'vcf')}</div>`).join('')}
+      <p class="mute small" style="margin:0">${S.items.length ? 'Pulled from My info. Off here hides it on this card only.' : 'Add your phones, emails and links on My info first.'}</p>
+    </div>
+    <div class="sec"><h2>Contact request</h2>
+      <div class="chips">${[['required','Required'],['optional','Optional'],['off','Off']].map(m => `<button class="chip ${D.request_mode === m[0] ? 'on' : ''}" data-act="mode" data-mode="${m[0]}">${m[1]}</button>`).join('')}</div>
+      <p class="mute small" style="margin:0">${D.request_mode === 'required' ? 'Visitors must send their info before they see this card.' : D.request_mode === 'optional' ? 'Visitors are asked once and can skip.' : 'Visitors are never asked. No contacts are collected from this card.'}</p>
+      ${D.request_mode === 'off' ? '' : `<div class="row"><span class="grow small mute">Always asks name plus phone or email. This card also asks:</span><button class="btn sm" data-act="addq">Add question</button></div><div class="col" id="qs"></div>`}
+    </div>
+    <div class="sec"><button class="btn pri" data-act="savecard">Save card</button></div>
+    <div class="sec"><h2>Share</h2><div class="row"><canvas id="oqr" style="width:120px;height:120px;border-radius:8px;background:#fff"></canvas>
+      <div class="col grow"><span class="mute small">QR opens ${esc(url.replace(/^https?:\/\//, ''))}</span><button class="btn sm" data-act="qrpng">Download QR</button><span class="mute small">NFC: write the card link to any NFC tag with an NFC writer app.</span></div></div>
+      <div class="row"><h2 class="grow">Email signature</h2><button class="btn sm" data-act="copysig">Copy</button></div><div class="sig" id="sig">${sigHTML()}</div></div>
+    <div class="sec"><h2>Account</h2><span class="mute small">Signed in as ${esc(S.user.email)} · build ${BUILD}</span>
+      <div class="row wrap"><button class="btn sm" data-act="chpw">Change password</button><button class="btn sm" data-act="out">Sign out</button><button class="btn sm danger" data-act="outall">Sign out everywhere</button></div></div>`;
+  drawQuestions();
+  drawQR($('#oqr'), url, 720).catch(() => {});
+}
+function drawQuestions(){
+  const el = $('#qs'); if(!el) return;
+  el.innerHTML = D.questions.map((q, i) => `<div class="qrow" data-i="${i}">
+      <label class="tick"><input type="checkbox" data-qf="on" ${q.on ? 'checked' : ''}>Ask</label>
+      <input type="text" data-qf="label" value="${esc(q.label)}" placeholder="Question" maxlength="80" aria-label="Question">
+      <select data-qf="type" aria-label="Answer type"><option value="text" ${q.type === 'text' ? 'selected' : ''}>Typed answer</option><option value="choice" ${q.type === 'choice' ? 'selected' : ''}>Pick from list</option></select>
+      <button class="btn sm danger" data-act="delq">Remove</button>
+      ${q.type === 'choice' ? `<input class="full" type="text" data-qf="optText" value="${esc(q.optText)}" placeholder="Choices, comma separated" maxlength="300" aria-label="Choices">` : ''}</div>`).join('') || '<span class="mute small">No extra questions.</span>';
+}
+function shownItem(grp){ return S.items.find(x => x.grp === grp && D.show[x.id] && D.show[x.id].card); }
+function sigHTML(){
+  const url = cardUrl(D.slug), ph = shownItem('phone'), em = shownItem('email'), name = S.people.full_name || cur().full_name;
+  const line2 = [D.job_title, D.company].filter(Boolean).join(' | '), line3 = [ph && ph.value, em && em.value].filter(Boolean).join(' · ');
+  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#222222;font-size:13px;line-height:1.35"><tr>` +
+    (D.photo_path ? `<td style="padding-right:12px;vertical-align:top"><img src="${mediaUrl(D.photo_path)}" width="64" height="64" alt="" style="display:block;border-radius:32px"></td>` : '') +
+    `<td style="vertical-align:top"><div style="font-size:16px;font-weight:bold;color:#111111">${esc(name)}</div>` +
+    (D.headline ? `<div style="color:#6B5417">${esc(D.headline)}</div>` : '') +
+    (line2 ? `<div>${esc(line2)}</div>` : '') + (line3 ? `<div>${esc(line3)}</div>` : '') +
+    `<div style="margin-top:6px"><a href="${esc(url)}" style="color:#0B57D0;font-weight:bold">View my business card</a></div></td></tr></table>`;
 }
 /* The Published box saves the moment it is ticked; it does not wait for Save card. */
 async function setPublished(t){
-  const r = await sb.from('card_profiles').update({published: t.checked}).eq('id', S.card.id).select().single();
+  const r = await sb.from('card_profiles').update({published: t.checked}).eq('id', D.id).select().single();
   if(r.error){ t.checked = !t.checked; D.published = t.checked; return toast(r.error.message); }
-  S.card = r.data; D.published = r.data.published;
-  const a = $('#pubstate'); if(a) a.textContent = r.data.published ? 'View card' : 'Not published';
-  toast(r.data.published ? 'Published. Your card is live.' : 'Unpublished. Your card is hidden.');
+  S.cards[S.cards.findIndex(c => c.id === D.id)] = r.data; D.published = r.data.published;
+  toast(r.data.published ? 'Published. This card is live.' : 'Unpublished. This card is hidden.');
+}
+function cardPatch(){
+  const live = new Set(['bio', ...S.items.map(x => x.id)]), show = {};
+  Object.keys(D.show).forEach(k => { if(live.has(k)) show[k] = {card:!!D.show[k].card, vcf:!!D.show[k].vcf}; });
+  const questions = D.questions.filter(q => q.label.trim()).slice(0, 12).map(q => ({key:q.key || 'q' + Math.random().toString(36).slice(2, 8), label:q.label.trim(), type:q.type,
+    options:q.type === 'choice' ? q.optText.split(',').map(s => s.trim()).filter(Boolean).slice(0, 12) : [], on:!!q.on}));
+  return {name:D.name.trim(), type:D.type.trim() || 'Personal', slug:D.slug.trim().toLowerCase(), headline:D.headline.trim(), job_title:D.job_title.trim(), company:D.company.trim(), location:D.location.trim(),
+    footer_line:D.footer_line.trim(), skills:D.skillsText.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8), accent:hex(D.accent), photo_path:D.photo_path || null, banner_path:D.banner_path || null,
+    logo_path:D.logo_path || null, request_mode:D.request_mode, show, design:D.design, questions};
 }
 async function saveCard(btn){
-  const slug = D.slug.trim().toLowerCase();
-  if(!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(slug)) return toast('Card address: 3 to 32 letters, numbers or dashes');
+  const patch = cardPatch();
+  if(!patch.name) return toast('Give the card a name');
+  if(!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(patch.slug)) return toast('Card address: 3 to 32 letters, numbers or dashes');
   btn.disabled = true;
   try{
-    const patch = {slug, full_name:D.full_name.trim(), headline:D.headline.trim(), job_title:D.job_title.trim(), company:D.company.trim(), location:D.location.trim(), footer_line:D.footer_line.trim(),
-      skills:D.skillsText.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8), accent:hex(D.accent), published:!!D.published};
-    const u = await sb.from('card_profiles').update(patch).eq('id', S.card.id).select().single();
+    const u = await sb.from('card_profiles').update(patch).eq('id', D.id).select().single();
     if(u.error) throw new Error(u.error.code === '23505' ? 'That card address is already taken' : u.error.message);
-    const rows = D.links.filter(l => String(l.value).trim()).map((l, i) => ({id:l.id, card_id:S.card.id, owner_id:S.user.id, kind:l.kind, label:String(l.label).trim(), value:String(l.value).trim(), sort:i, on_card:!!l.on_card, in_vcard:!!l.in_vcard}));
-    const keep = rows.map(r => r.id), gone = S.links.filter(l => !keep.includes(l.id)).map(l => l.id);
-    if(gone.length) need(await sb.from('card_links').delete().in('id', gone));
-    if(rows.length) need(await sb.from('card_links').upsert(rows));
-    S.card = u.data; await loadLinks(); resetDraft(); setAccent(S.card.accent); toast('Saved'); render();
+    S.cards[S.cards.findIndex(c => c.id === D.id)] = u.data; draftCard(); toast('Saved'); render();
   }catch(e){ toast(e.message || 'Could not save'); btn.disabled = false; }
 }
 
+/* ---------------- tab: design (the card picked at the top) ---------------- */
+function previewData(){
+  const p = cardPatch();
+  return {slug:p.slug, name:S.people.full_name || cur().full_name, goes_by:S.people.goes_by, bio:p.show.bio && p.show.bio.card ? S.people.bio : '', headline:p.headline, title:p.job_title, company:p.company,
+    location:p.location, footer_line:p.footer_line, skills:p.skills, photo_path:p.photo_path, banner_path:p.banner_path, logo_path:p.logo_path, accent:p.accent, design:p.design, request_mode:p.request_mode,
+    questions:p.questions.filter(q => q.on), items:S.items.filter(x => p.show[x.id] && (p.show[x.id].card || p.show[x.id].vcf)).map(x => ({...x, card:!!p.show[x.id].card, vcf:!!p.show[x.id].vcf}))};
+}
+function tabDesign(){
+  main().innerHTML = `
+    <div class="sec"><div class="two"><button class="btn" data-act="preview">Preview card</button><button class="btn pri" data-act="savecard">Save design</button></div></div>
+    ${PHOTO_KINDS.map(k => { const list = S.photos.filter(p => p.kind === k[0]); return `<div class="sec"><h2>${k[1].replace(/s$/, '')} for this card</h2>
+      ${list.length ? `<div class="pgrid">${list.map(p => `<button class="pth ${k[0]} ${D[k[2]] === p.path ? 'on' : ''}" style="background-image:url('${mediaUrl(p.path)}')" data-act="pickphoto" data-k="${k[2]}" data-path="${esc(p.path)}" aria-label="Use this ${k[0]}" aria-pressed="${D[k[2]] === p.path}"></button>`).join('')}
+        <button class="pth add ${D[k[2]] ? '' : 'on'}" data-act="pickphoto" data-k="${k[2]}" data-path="">None</button></div>` : '<span class="mute small">Upload one in the photo library on My info.</span>'}</div>`; }).join('')}
+    ${DOPTS.map(o => `<div class="sec"><h2>${o[1]}</h2><div class="chips">${o[2].map(v => `<button class="chip ${D.design[o[0]] === v[0] ? 'on' : ''}" data-act="dset" data-k="${o[0]}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('')}
+    <div class="sec"><h2>Accent color</h2><div class="row wrap">${SWATCHES.map(c => `<button class="swatch ${D.accent.toUpperCase() === c ? 'on' : ''}" style="background:${c}" data-act="accent" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')}
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px">Custom<input type="color" data-f="accent" value="${esc(D.accent)}"></label></div></div>
+    <div class="sec"><div class="two"><button class="btn" data-act="preview">Preview card</button><button class="btn pri" data-act="savecard">Save design</button></div></div>`;
+}
+function previewSheet(){
+  openSheet(`<div class="row"><h2 class="grow">Preview: ${esc(D.name)}</h2><button class="btn sm" id="pvclose">Close</button></div><div class="pvwrap">${cardHTML(previewData(), {preview:true})}</div>`);
+  $('#pvclose').onclick = closeSheet;
+  sheetEl.querySelectorAll('.pvwrap a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+}
+
+/* ---------------- tab: contacts (CRM: unchanged for now apart from the card tag) ---------------- */
+function tabCrm(){
+  $('#main').innerHTML = `<div class="sec" style="border:0;padding-bottom:0"><div class="chips">${[['contacts','Contacts'],['follow','Follow-ups'],['insights','Insights']].map(t => `<button class="chip ${S.crm === t[0] ? 'on' : ''}" data-act="crm" data-crm="${t[0]}">${t[1]}</button>`).join('')}</div></div><div id="crmmain"></div>`;
+  ({contacts:tabContacts, follow:tabFollow, insights:tabInsights})[S.crm]();
+}
+
 /* ---------------- tab: contacts ---------------- */
-function contactMeta(c){ return ['Met ' + fmtDate(c.met_at), c.met_place, c.company, c.note].filter(Boolean).join(' · '); }
+function contactMeta(c){ return ['Met ' + fmtDate(c.met_at), cardName(c.card_id), c.met_place, c.company, c.note].filter(Boolean).join(' · '); }
 function contactRow(c, extra = ''){
   return `<div class="crow" data-act="open" data-id="${c.id}" role="button" tabindex="0">
     ${c.is_new ? '<span class="dot" title="New from your card"></span>' : ''}
@@ -534,7 +777,8 @@ async function contactSheet(id){
   const t = (f, label, type = 'text', max = 200) => `<label class="f">${label}<input type="${type}" name="${f}" value="${esc(c[f] || '')}" maxlength="${max}"></label>`;
   openSheet(`
     <div class="row"><h2 class="grow">${isNew ? 'Add contact' : esc(c.full_name)}</h2><button class="btn sm" id="cclose">Close</button></div>
-    ${isNew ? '' : `<span class="mute small">Met ${esc(fmtDate(c.met_at))} · ${c.source === 'exchange' ? 'came from your card' : 'added by you'}</span>
+    ${isNew ? '' : `<span class="mute small">Met ${esc(fmtDate(c.met_at))} · ${c.source === 'exchange' ? 'came from your ' + esc(cardName(c.card_id) || 'card') + ' card' : 'added by you'}</span>
+      ${Object.keys(c.answers || {}).length ? `<div class="col" style="gap:2px;padding:8px;border-radius:10px;background:var(--panel)">${Object.entries(c.answers).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}</div>` : ''}
       <div class="row wrap">${c.phone ? `<a class="btn sm" href="${esc(href('call', c.phone))}">Call</a><a class="btn sm" href="${esc(href('text', c.phone))}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="${esc(href('email', c.email))}">Email</a>` : ''}</div>`}
     <form id="cf" class="col">
       ${t('full_name', 'Name', 'text', 120)}
@@ -555,7 +799,7 @@ async function contactSheet(id){
     const row = {full_name:String(f.get('full_name')).trim(), phone:String(f.get('phone')).trim(), email:String(f.get('email')).trim().toLowerCase(), company:String(f.get('company')).trim(), title:String(f.get('title')).trim(),
       stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:String(f.get('tags')).split(',').map(s => s.trim()).filter(Boolean).slice(0, 12), note:String(f.get('note')).trim(), is_new:false};
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
-    const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:S.card.id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
+    const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
     try{ await loadContacts(); }catch{} closeSheet(); toast('Saved'); render();
   };
@@ -590,38 +834,76 @@ function tabFollow(){
 /* ---------------- tab: insights ---------------- */
 async function tabInsights(){
   main().innerHTML = `<div class="sec" style="border:0"><div class="chips">${[7, 30, 90].map(d => `<button class="chip ${S.days === d ? 'on' : ''}" data-act="days" data-days="${d}">Last ${d} days</button>`).join('')}</div><div id="ins" class="col"><span class="mute">Loading…</span></div></div>`;
-  const r = await sb.rpc('card_insights', {p_days: S.days}); const el = $('#ins'); if(!el) return;
+  const r = await sb.rpc('card_insights2', {p_days: S.days, p_card: null}); const el = $('#ins'); if(!el) return;
   if(r.error){ el.innerHTML = `<span class="err">${esc(r.error.message)}</span>`; return; }
-  const d = r.data || {}, tot = d.totals || {}, lk = d.links || {};
+  const d = r.data || {}, tot = d.totals || {}, lk = d.items || {};
   const byDay = {}; (d.days || []).forEach(x => { (byDay[x.day] = byDay[x.day] || {})[x.kind] = x.c; });
   const days = Object.keys(byDay).sort().reverse(), maxV = Math.max(1, ...days.map(k => byDay[k].view || 0));
-  const maxL = Math.max(1, ...S.links.map(l => lk[l.id] || 0));
+  const maxL = Math.max(1, ...S.items.map(l => lk[l.id] || 0));
+  const byCard = S.cards.map(c => [c.name, S.contacts.filter(x => x.card_id === c.id).length]), maxC = Math.max(1, ...byCard.map(x => x[1]));
   const stageCount = STAGES.map(s => [s[1], S.contacts.filter(c => c.stage === s[0]).length]), maxS = Math.max(1, ...stageCount.map(s => s[1]));
   const src = [['From your card', S.contacts.filter(c => c.source === 'exchange').length], ['Added by you', S.contacts.filter(c => c.source !== 'exchange').length]];
   const kv = (k, v, max) => `<div class="kv"><span class="k">${esc(k)}</span><div class="grow"><div class="bar" style="width:${Math.round(100 * v / max)}%;${v ? '' : 'opacity:.25'}"></div></div><span class="v">${v}</span></div>`;
   el.innerHTML = `
     <div class="stats">${[['view','Views'],['save','Saves'],['exchange','Info sent'],['tap','Link taps']].map(k => `<div class="stat"><b>${tot[k[0]] || 0}</b><span>${k[1]}</span></div>`).join('')}</div>
-    <h2>By link</h2>${S.links.length ? S.links.map(l => kv(l.label || kindName(l.kind), lk[l.id] || 0, maxL)).join('') : '<span class="mute small">No links yet.</span>'}
+    <h2>Taps by item</h2>${S.items.length ? S.items.map(l => kv(l.label || l.grp, lk[l.id] || 0, maxL)).join('') : '<span class="mute small">Nothing on My info yet.</span>'}
+    <h2>Contacts by card</h2>${byCard.map(s => kv(s[0], s[1], maxC)).join('')}
     <h2>By day (views)</h2>${days.length ? days.map(k => kv(fmtDate(k), byDay[k].view || 0, maxV)).join('') : '<span class="mute small">No activity in this period.</span>'}
     <h2>Contacts by stage</h2>${stageCount.map(s => kv(s[0], s[1], maxS)).join('')}
     <h2>Contacts by source</h2>${src.map(s => kv(s[0], s[1], Math.max(1, S.contacts.length))).join('')}`;
 }
 
 /* ---------------- events ---------------- */
+function twoTap(b, label, fn){
+  if(b.dataset.armed){ delete b.dataset.armed; fn(); return; }
+  const old = b.textContent; b.dataset.armed = '1'; b.textContent = label;
+  setTimeout(() => { if(b.isConnected && b.dataset.armed){ delete b.dataset.armed; b.textContent = old; } }, 3500);
+}
 const ACT = {
   tab(b){ S.tab = b.dataset.tab; window.scrollTo(0, 0); render(); },
+  crm(b){ S.crm = b.dataset.crm; tabCrm(); },
   stage(b){ S.stage = b.dataset.stage; tabContacts(); },
   days(b){ S.days = +b.dataset.days; tabInsights(); },
   open(b, e){ if(e.target.closest('a')) return; contactSheet(b.dataset.id); },
   addcontact(){ contactSheet(null); },
   async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; tabFollow(); },
-  addlink(){ D.links.push({id:crypto.randomUUID(), kind:'web', label:'', value:'', on_card:true, in_vcard:true}); drawLinks(); },
-  lup(b){ const i = +b.closest('.lrow').dataset.i; if(i > 0){ [D.links[i-1], D.links[i]] = [D.links[i], D.links[i-1]]; drawLinks(); } },
-  ldown(b){ const i = +b.closest('.lrow').dataset.i; if(i < D.links.length - 1){ [D.links[i+1], D.links[i]] = [D.links[i], D.links[i+1]]; drawLinks(); } },
-  ldel(b){ D.links.splice(+b.closest('.lrow').dataset.i, 1); drawLinks(); },
+  additem(b){ I.items.push({id:crypto.randomUUID(), grp:b.dataset.grp, kind:b.dataset.grp === 'link' ? 'website' : '', label:'', value:''}); drawItems(); },
+  delitem(b){ I.items.splice(+b.closest('.irow').dataset.i, 1); drawItems(); },
+  saveinfo(b){ saveInfo(b); },
+  delphoto(b){ twoTap(b, 'Tap again', () => deletePhoto(b.dataset.id)); },
+  newcard(){ if(S.cards.length >= 12) return toast('Card limit reached (12)'); newCardSheet(); },
+  editcard(b){ S.cur = b.dataset.id; draftCard(); S.tab = 'setup'; window.scrollTo(0, 0); render(); },
+  async sharecard(b){
+    const c = S.cards.find(x => x.id === b.dataset.id); if(!c) return;
+    if(!c.published) return toast('Publish this card on Setup first');
+    const url = cardUrl(c.slug);
+    try{ if(navigator.share) await navigator.share({title:c.name, url}); else { await navigator.clipboard.writeText(url); toast('Link copied'); } }catch{}
+  },
+  copycard(b){
+    const c = S.cards.find(x => x.id === b.dataset.id); if(!c) return;
+    if(S.cards.length >= 12) return toast('Card limit reached (12)');
+    createCard((c.name + ' copy').slice(0, 40), c.type, c.slug.slice(0, 18) + '-copy', {headline:c.headline, job_title:c.job_title, company:c.company, location:c.location, footer_line:c.footer_line, skills:c.skills,
+      accent:c.accent, photo_path:c.photo_path, banner_path:c.banner_path, logo_path:c.logo_path, show:c.show, design:c.design, request_mode:c.request_mode, questions:c.questions});
+  },
+  delcard(b){
+    if(S.cards.length < 2) return toast('You need at least one card');
+    twoTap(b, 'Tap again to delete', async () => {
+      const r = await sb.from('card_profiles').delete().eq('id', b.dataset.id); if(r.error) return toast(r.error.message);
+      try{ await loadAll(); }catch(e){ return errorScreen(e); }
+      if(!S.cards.some(c => c.id === S.cur)) S.cur = S.cards[0].id;
+      draftCard(); toast('Card deleted. Its contacts were kept.'); render();
+    });
+  },
+  mode(b){ D.request_mode = b.dataset.mode; tabSetup(); },
+  addq(){ if(D.questions.length >= 12) return toast('12 questions at most'); D.questions.push({key:'', label:'', type:'text', optText:'', on:true}); drawQuestions(); },
+  delq(b){ D.questions.splice(+b.closest('.qrow').dataset.i, 1); drawQuestions(); },
   savecard(b){ saveCard(b); },
-  async copylink(){ try{ await navigator.clipboard.writeText(cardUrl(S.card.slug)); toast('Link copied'); }catch{ toast('Copy failed. Select the link and copy it.'); } },
-  qrpng(){ $('#oqr').toBlob(b => b && download(b, 'card-qr-' + S.card.slug + '.png'), 'image/png'); },
+  dset(b){ D.design[b.dataset.k] = b.dataset.v; tabDesign(); },
+  pickphoto(b){ D[b.dataset.k] = b.dataset.path || null; tabDesign(); },
+  accent(b){ D.accent = b.dataset.c; tabDesign(); },
+  preview(){ previewSheet(); },
+  async copylink(){ try{ await navigator.clipboard.writeText(cardUrl(cur().slug)); toast('Link copied'); }catch{ toast('Copy failed. Select the link and copy it.'); } },
+  qrpng(){ $('#oqr').toBlob(b => b && download(b, 'card-qr-' + cur().slug + '.png'), 'image/png'); },
   async copysig(){
     const html = sigHTML(), plain = $('#sig').innerText;
     try{ await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})]); toast('Signature copied. Paste it into your email settings.'); }
@@ -629,17 +911,24 @@ const ACT = {
   },
   chpw(){ const box = passwordBox('Change password', () => { closeSheet(); toast('Password changed'); }, true); openSheet(box.html); box.wire(); },
   out(){ signOutLocal(); },
-  outall(b){ if(b.dataset.armed){ sb.auth.signOut({scope:'global'}).then(() => { S.user = null; authScreen(); }); return; } b.dataset.armed = '1'; b.textContent = 'Tap again: signs out every device'; setTimeout(() => { if(b.isConnected){ delete b.dataset.armed; b.textContent = 'Sign out everywhere'; } }, 3500); }
+  outall(b){ twoTap(b, 'Tap again: signs out every device', () => sb.auth.signOut({scope:'global'}).then(() => { S.user = null; authScreen(); })); }
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if(b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e); });
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.crow')) contactSheet(e.target.dataset.id); });
 app.addEventListener('input', e => {
   const t = e.target, val = t.type === 'checkbox' ? t.checked : t.value;
   if(t.dataset.f && D){ D[t.dataset.f] = val; if(t.dataset.f === 'published') setPublished(t); }
-  else if(t.dataset.lf && D){ const r = t.closest('.lrow'); if(r) D.links[+r.dataset.i][t.dataset.lf] = val; }
+  else if(t.dataset.if && I) I[t.dataset.if] = val;
+  else if(t.dataset.xf && I){ const r = t.closest('.irow'); if(r) I.items[+r.dataset.i][t.dataset.xf] = val; }
+  else if(t.dataset.show && D){ (D.show[t.dataset.show] = D.show[t.dataset.show] || {card:false, vcf:false})[t.dataset.w] = t.checked; }
+  else if(t.dataset.qf && D){ const r = t.closest('.qrow'); if(r){ D.questions[+r.dataset.i][t.dataset.qf] = val; if(t.dataset.qf === 'type') drawQuestions(); } }
   else if(t.id === 'q'){ S.q = t.value; drawContactList(); }
 });
-app.addEventListener('change', e => { const t = e.target; if(t.dataset.img && t.files && t.files[0]) uploadImage(t.dataset.img, t.files[0]); });
+app.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.up && t.files && t.files[0]) uploadPhoto(t.dataset.up, t.files[0]);
+  else if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
+});
 
 /* ---------------- go ---------------- */
 if(SLUG) publicView(); else ownerBoot();
