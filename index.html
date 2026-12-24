@@ -162,7 +162,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 12;
+const BUILD = 13;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -235,6 +235,9 @@ async function rpcPublic(fn, args, keepalive){
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const track = (kind, item) => rpcPublic('card_track2', {p_slug: SLUG, p_kind: kind, p_item: item || null}, true).catch(() => {});
+/* build 13: BoldTrail. The edge function card-boldtrail holds the token and does the work; this only says "someone just left their info". */
+const btCall = (op, token, keepalive, quick) => fetch(`${SUPABASE_URL}/functions/v1/card-boldtrail`, {method:'POST', keepalive: !!keepalive,
+  headers:{'Content-Type':'application/json', apikey: SUPABASE_KEY, Authorization:'Bearer ' + (token || SUPABASE_KEY)}, body: JSON.stringify({op, quick: !!quick})});
 let PUB = null;
 /* build 12: Google Wallet. The edge function card-wallet signs the pass; no key lives in this page.
    WALLET_PUBLIC stays false until Google grants publishing access (before that only test accounts can save a pass). */
@@ -393,7 +396,7 @@ function exchangeSheet(auto){
     const answers = {}; qs.forEach((q, n) => { const v = String(f.get('q' + n) || '').trim(); if(v) answers[q.key] = v; });
     b.disabled = true;
     try{
-      if(!f.get('website')) await rpcPublic('card_exchange2', {p_slug: SLUG, p_name: name, p_phone: phone, p_email: email, p_company: String(f.get('company') || ''), p_note: String(f.get('note') || ''), p_answers: answers});
+      if(!f.get('website')) await rpcPublic('card_exchange2', {p_slug: SLUG, p_name: name, p_phone: phone, p_email: email, p_company: String(f.get('company') || ''), p_note: String(f.get('note') || ''), p_answers: answers}).then(() => { btCall('ping', null, true).catch(() => {}); });
       try{ localStorage.setItem('cx-' + SLUG, '1'); }catch{}
       delete sheetEl.dataset.lock;
       openSheet(`<h2>Sent</h2><p class="mute">Thanks, ${esc(name.split(' ')[0])}. Your info is on its way.</p><button class="btn pri" id="xdone">${locked ? 'View card' : 'Done'}</button>`); $('#xdone').onclick = closeSheet;
@@ -405,7 +408,7 @@ function exchangeSheet(auto){
    OWNER APP  (sign-in follows "09 Standard – Sign-in & Access")
    ===================================================================== */
 let sb = null;
-const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], cur:null, tab:'home', crm:'contacts', stage:'all', q:'', days:7};
+const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], cur:null, tab:'home', crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false};
 let D = null; // working copy of the card being edited
 const RECOVERY = /type=recovery/.test(location.hash);
 /* Shared sign-in across the family apps: the session lives in a cookie on .turnerjonesmgmt.com.
@@ -533,7 +536,45 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const cur = () => S.cards.find(c => c.id === S.cur) || S.cards[0];
 const cardName = id => { const c = S.cards.find(x => x.id === id); return c ? c.name : ''; };
 const main = () => $('#crmmain') || $('#main');
-async function loadContacts(){ S.contacts = need(await sb.from('card_contacts').select('*').eq('owner_id', S.user.id).order('met_at', {ascending:false}).limit(2000)); }
+/* build 13: the database hands back 1,000 rows at a time, so read on until there are no more. */
+async function allRows(q){ const out = []; for(let i = 0;; i += 1000){ const d = need(await q().range(i, i + 999)); out.push(...d); if(d.length < 1000) return out; } }
+const readContacts = () => allRows(() => sb.from('card_contacts').select('*').eq('owner_id', S.user.id).order('met_at', {ascending:false}).order('id'));
+async function loadContacts(){ S.contacts = await readContacts(); }
+/* build 13: BoldTrail status. Quietly does nothing until the database side is installed. */
+async function loadBt(){
+  const [s, l] = await Promise.all([sb.from('card_bt_settings').select('*').eq('owner_id', S.user.id).maybeSingle(),
+    allRows(() => sb.from('card_bt_links').select('contact_id,bt_id,state,err').eq('owner_id', S.user.id).order('id')).catch(() => [])]);
+  S.bt = s.error || !s.data || !s.data.enabled ? null : s.data; S.btl = {};
+  if(S.bt) l.forEach(x => { if(x.contact_id) S.btl[x.contact_id] = x; });
+}
+function btLine(){
+  if(!S.bt) return '';
+  const t = S.bt.last_run ? new Date(S.bt.last_run).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '', e = S.bt.last_error;
+  return `<div class="row" id="btline"><span class="grow small ${e && !S.btBusy ? 'err' : 'mute'}">BoldTrail: ${S.btBusy ? 'syncing…' : e ? esc(e) : t ? 'synced ' + esc(t) : 'not synced yet'}</span><button class="btn sm" data-act="btsync" ${S.btBusy ? 'disabled' : ''}>Sync</button></div>`;
+}
+function btTag(id){ const l = S.btl[id]; if(!S.bt || !l) return ''; return l.state === 'error' ? ` · <span class="err">BoldTrail: ${esc(l.err)}</span>` : l.bt_id ? ' · in BoldTrail' : ''; }
+let btAgain = false;
+async function btSync(manual, quick){ // quick: send what was just saved, skip reading BoldTrail back
+  if(!S.bt) return; if(S.btBusy){ btAgain = true; return; }
+  S.btBusy = true; const paint = () => { const el = $('#btline'); if(el) el.outerHTML = btLine(); }; paint();
+  let msg = '';
+  try{
+    let more = true;
+    for(let n = 0; more && n < 20; n++){
+      const {data} = await sb.auth.getSession(), r = await btCall('sync', data.session && data.session.access_token, false, quick), j = await r.json().catch(() => ({}));
+      if(!r.ok) throw new Error(j.error || 'BoldTrail sync failed'); more = !!j.more && j.sent > 0;
+    }
+    msg = 'BoldTrail is up to date';
+  }catch(e){ msg = e.message; }
+  try{ await Promise.all([loadContacts(), loadBt()]); }catch{}
+  S.btBusy = false; paint();
+  if(manual) toast(msg);
+  if(!S.user) return;
+  // Redraw only the list, never an open form or the search box being typed in.
+  if(S.tab === 'crm' && S.crm === 'contacts') drawContactList();
+  if(S.tab === 'crm' && S.crm === 'follow' && sheetEl.hidden) tabFollow();
+  if(btAgain){ btAgain = false; btSync(false, true); }
+}
 async function loadAll(){
   const uid = S.user.id;
   const [pe, it, ph, ca, co] = await Promise.all([
@@ -541,8 +582,8 @@ async function loadAll(){
     sb.from('card_info_items').select('*').eq('owner_id', uid).order('sort').order('id'),
     sb.from('card_photos').select('*').eq('owner_id', uid).order('created_at'),
     sb.from('card_profiles').select('*').eq('owner_id', uid).order('created_at'),
-    sb.from('card_contacts').select('*').eq('owner_id', uid).order('met_at', {ascending:false}).limit(2000)]);
-  S.people = need(pe) || {full_name:'', goes_by:'', bio:''}; S.items = need(it); S.photos = need(ph); S.cards = need(ca); S.contacts = need(co);
+    readContacts()]);
+  S.people = need(pe) || {full_name:'', goes_by:'', bio:''}; S.items = need(it); S.photos = need(ph); S.cards = need(ca); S.contacts = co;
 }
 function draftInfo(){ I = {full_name:S.people.full_name || '', goes_by:S.people.goes_by || '', bio:S.people.bio || '', items:S.items.map(x => ({...x, label:x.label || (x.grp === 'link' ? '' : LABELS[x.grp][0])}))}; }  // a blank label takes the first choice so it matches what the dropdown shows
 function draftCard(){
@@ -560,6 +601,7 @@ async function start(){
     if(!S.cards.length){ need(await sb.rpc('card_start_blank')); await loadAll(); if(!S.cards.length) return waiting(); }
     if(!S.cards.some(c => c.id === S.cur)) S.cur = primary().id;
     draftInfo(); draftCard(); render();
+    loadBt().then(() => { if(S.bt) btSync(); }).catch(() => {});
   }catch(e){ errorScreen(e); }
 }
 
@@ -869,6 +911,7 @@ function tabContacts(){
     <div class="sec" style="border:0;padding-bottom:4px">
       <div class="row"><input type="search" id="q" placeholder="Name, phone, company, tag, note" value="${esc(S.q)}" aria-label="Search contacts" class="grow"><button class="btn sm pri" data-act="addcontact">Add</button></div>
       <div class="chips">${[['all','All']].concat(STAGES).map(s => `<button class="chip ${S.stage === s[0] ? 'on' : ''}" data-act="stage" data-stage="${s[0]}">${s[1]} ${count(s[0])}</button>`).join('')}</div>
+      ${btLine()}
     </div>
     <div style="padding:0 16px" id="clist"></div>`;
   drawContactList();
@@ -877,7 +920,7 @@ function drawContactList(){
   const el = $('#clist'); if(!el) return; const q = S.q.trim().toLowerCase();
   const rows = S.contacts.filter(c => (S.stage === 'all' || c.stage === S.stage) &&
     (!q || [c.full_name, c.phone, c.email, c.company, c.title, c.note, c.met_place, (c.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
-  el.innerHTML = rows.length ? rows.map(c => contactRow(c)).join('') : `<p class="mute" style="padding:16px 0">${S.contacts.length ? 'No contacts match.' : 'No contacts yet. People who tap "Send me your info" on your card land here.'}</p>`;
+  el.innerHTML = rows.length ? rows.slice(0, 200).map(c => contactRow(c)).join('') + (rows.length > 200 ? `<p class="mute small" style="padding:12px 0">Showing 200 of ${rows.length.toLocaleString()}. Search to find the rest.</p>` : '') : `<p class="mute" style="padding:16px 0">${S.contacts.length ? 'No contacts match.' : 'No contacts yet. People who tap "Send me your info" on your card land here.'}</p>`;
 }
 async function contactSheet(id){
   const isNew = !id;
@@ -886,7 +929,7 @@ async function contactSheet(id){
   const t = (f, label, type = 'text', max = 200) => `<label class="f">${label}<input type="${type}" name="${f}" value="${esc(c[f] || '')}" maxlength="${max}"></label>`;
   openSheet(`
     <div class="row"><h2 class="grow">${isNew ? 'Add contact' : esc(c.full_name)}</h2><button class="btn sm" id="cclose">Close</button></div>
-    ${isNew ? '' : `<span class="mute small">Met ${esc(fmtDate(c.met_at))} · ${c.source === 'exchange' ? 'came from your ' + esc(cardName(c.card_id) || 'card') + ' card' : 'added by you'}</span>
+    ${isNew ? '' : `<span class="mute small">Met ${esc(fmtDate(c.met_at))} · ${c.source === 'exchange' ? 'came from your ' + esc(cardName(c.card_id) || 'card') + ' card' : c.source === 'import' ? 'came from BoldTrail' : 'added by you'}${btTag(id)}</span>
       ${Object.keys(c.answers || {}).length ? `<div class="col" style="gap:2px;padding:8px;border-radius:10px;background:var(--panel)">${Object.entries(c.answers).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}</div>` : ''}
       <div class="row wrap">${c.phone ? `<a class="btn sm" href="${esc(href('call', c.phone))}">Call</a><a class="btn sm" href="${esc(href('text', c.phone))}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="${esc(href('email', c.email))}">Email</a>` : ''}</div>`}
     <form id="cf" class="col">
@@ -910,7 +953,7 @@ async function contactSheet(id){
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
     const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
-    try{ await loadContacts(); }catch{} closeSheet(); toast('Saved'); render();
+    try{ await loadContacts(); }catch{} closeSheet(); toast('Saved'); render(); btSync(false, true);
   };
   if(isNew) return;
   let armed = false;
@@ -923,7 +966,7 @@ async function contactSheet(id){
     const r = await sb.from('card_notes').select('*').eq('contact_id', id).order('created_at', {ascending:false}); const el = $('#nlist'); if(!el) return;
     el.innerHTML = r.error ? `<span class="err">${esc(r.error.message)}</span>` : r.data.length ? r.data.map(n => `<div class="small"><span class="mute">${esc(fmtDate(n.created_at))}</span> · ${esc(n.body)}</div>`).join('') : '<span class="mute small">No notes yet.</span>';
   };
-  $('#nadd').onclick = async () => { const b = $('#nbody'), v = b.value.trim(); if(!v) return; const r = await sb.from('card_notes').insert({contact_id:id, owner_id:S.user.id, body:v}); if(r.error) return toast(r.error.message); b.value = ''; drawNotes(); };
+  $('#nadd').onclick = async () => { const b = $('#nbody'), v = b.value.trim(); if(!v) return; const r = await sb.from('card_notes').insert({contact_id:id, owner_id:S.user.id, body:v}); if(r.error) return toast(r.error.message); b.value = ''; drawNotes(); btSync(false, true); };
   drawNotes();
   if(c.is_new){ c.is_new = false; sb.from('card_contacts').update({is_new:false}).eq('id', id).then(() => {}); }
 }
@@ -934,7 +977,7 @@ function tabFollow(){
   const when = c => c.follow_up_on < t ? 'Overdue · ' + fmtDate(c.follow_up_on) : c.follow_up_on === t ? 'Today' : fmtDate(c.follow_up_on);
   const fresh = S.contacts.filter(c => c.is_new);
   main().innerHTML = `<div style="padding:0 16px">
-    ${fresh.length ? `<h2 style="padding:8px 0 2px">New from your card (${fresh.length})</h2>${fresh.map(c => contactRow(c)).join('')}` : ''}
+    ${fresh.length ? `<h2 style="padding:8px 0 2px">New (${fresh.length})</h2>${fresh.map(c => contactRow(c)).join('')}` : ''}
     <h2 style="padding:12px 0 2px">Scheduled (${rows.length})</h2>
     ${rows.length ? rows.map(c => `<div class="row">${`<div class="grow">${contactRow(c, when(c) + (c.note ? ' · ' + c.note : ''))}</div>`}<button class="btn sm" data-act="fdone" data-id="${c.id}">Done</button></div>`).join('')
       : '<p class="mute">Nothing scheduled. Open a contact and set "Follow up on".</p>'}</div>`;
@@ -951,7 +994,7 @@ async function tabInsights(){
   const maxL = Math.max(1, ...S.items.map(l => lk[l.id] || 0));
   const byCard = S.cards.map(c => [c.name, S.contacts.filter(x => x.card_id === c.id).length]), maxC = Math.max(1, ...byCard.map(x => x[1]));
   const stageCount = STAGES.map(s => [s[1], S.contacts.filter(c => c.stage === s[0]).length]), maxS = Math.max(1, ...stageCount.map(s => s[1]));
-  const src = [['From your card', S.contacts.filter(c => c.source === 'exchange').length], ['Added by you', S.contacts.filter(c => c.source !== 'exchange').length]];
+  const src = [['From your card', S.contacts.filter(c => c.source === 'exchange').length], ['Added by you', S.contacts.filter(c => c.source === 'manual').length], ['From BoldTrail', S.contacts.filter(c => c.source === 'import').length]].filter(x => x[1] || x[0] !== 'From BoldTrail');
   const kv = (k, v, max) => `<div class="kv"><span class="k">${esc(k)}</span><div class="grow"><div class="bar" style="width:${Math.round(100 * v / max)}%;${v ? '' : 'opacity:.25'}"></div></div><span class="v">${v}</span></div>`;
   el.innerHTML = `
     <div class="stats">${[['view','Views'],['save','Saves'],['exchange','Info sent'],['tap','Link taps']].map(k => `<div class="stat"><b>${tot[k[0]] || 0}</b><span>${k[1]}</span></div>`).join('')}</div>
@@ -979,6 +1022,7 @@ const ACT = {
   days(b){ S.days = +b.dataset.days; tabInsights(); },
   open(b, e){ if(e.target.closest('a')) return; contactSheet(b.dataset.id); },
   addcontact(){ contactSheet(null); },
+  btsync(){ btSync(true); },
   async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; tabFollow(); },
   additem(b){ const g = b.dataset.grp, used = I.items.filter(x => x.grp === g).map(x => x.label), l = g === 'link' ? 'Website' : (LABELS[g].find(o => !used.includes(o)) || LABELS[g][0]);
     I.items.push({id:crypto.randomUUID(), grp:g, kind:g === 'link' ? 'website' : '', label:l, value:''}); drawItems(); },
