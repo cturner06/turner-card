@@ -77,6 +77,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .dot{width:8px;height:8px;border-radius:50%;background:#5FD3B0;flex-shrink:0}
 .st{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .st.lead{background:#3A2E12;color:#F0CB85}.st.active{background:#12303A;color:#8FD3E8}.st.contract{background:#2B2145;color:#C9B6F5}
+.st.tj-cold{background:#16304A;color:#9CCBF5}.st.tj-warm{background:#3F2F10;color:#F5CB7A}.st.tj-hot{background:#4A1D18;color:#F9B0A3}
 .st.closed{background:#17341F;color:#9BD9AC}.st.past{background:#33261F;color:#E5B89C}.st.network{background:#1D2836;color:#C9D4E0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stat{background:var(--panel);border-radius:10px;padding:8px;text-align:center}.stat b{display:block;font:700 20px "Space Grotesk",sans-serif}
@@ -115,6 +116,9 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .authbox input{background:var(--bg)}.authbox .btn{width:100%}
 .or{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:11px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .lnk{background:none;border:0;color:var(--acc);font-weight:600;font-size:13px;cursor:pointer;min-height:32px;padding:0}
+/* build 14: campaign ticks */
+.ckc{display:inline-flex;align-items:center;gap:5px;min-height:28px;cursor:pointer}.ckc input{margin:0;accent-color:var(--acc)}.ckc:has(input:checked){border-color:var(--acc)}
+.fcard{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;background:var(--panel)}
 /* build 8: compact owner screens */
 .own{font-size:13px}
 .own .top{padding:8px 12px 6px;gap:6px;justify-content:flex-start}.own .top h1{font-size:17px}.own .top select{width:auto;max-width:150px}
@@ -162,7 +166,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 13;
+const BUILD = 14;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -170,6 +174,12 @@ const BUCKET = 'card-media';
 const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
 const QR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 const STAGES = [['lead','Lead'],['active','Active'],['contract','Contract'],['closed','Closed'],['past','Past client'],['network','Network']];
+/* build 14: lead level and campaigns are tags. In BoldTrail, each tag starts the Smart Campaign of the same name. */
+const LEVELS = [['tj-cold','Cold'],['tj-warm','Warm'],['tj-hot','Hot']];
+const CAMPAIGNS = [['tj-news','Marketing'],['tj-pastclient','Past client'],['tj-survey','Survey'],['tj-update','Contact update'],['tj-wishlist','Wish list']];
+const TJ = new Set(LEVELS.concat(CAMPAIGNS).map(x => x[0]));
+const levelOf = c => LEVELS.find(l => (c.tags || []).includes(l[0]));
+const FORMS = {wish:'Home wish list', update:'Contact update', survey:'Survey'};
 const KINDS = [['booking','Booking'],['call','Call'],['text','Text'],['email','Email'],['web','Website']];
 
 /* ---------------- helpers ---------------- */
@@ -408,7 +418,7 @@ function exchangeSheet(auto){
    OWNER APP  (sign-in follows "09 Standard – Sign-in & Access")
    ===================================================================== */
 let sb = null;
-const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], cur:null, tab:'home', crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false};
+const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], forms:[], cur:null, tab:'home', crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false};
 let D = null; // working copy of the card being edited
 const RECOVERY = /type=recovery/.test(location.hash);
 /* Shared sign-in across the family apps: the session lives in a cookie on .turnerjonesmgmt.com.
@@ -891,8 +901,8 @@ async function deletePhoto(id, kind){
 
 /* ---------------- tab: contacts (CRM: unchanged for now apart from the card tag) ---------------- */
 function tabCrm(){
-  $('#main').innerHTML = `<div class="sec" style="border:0;padding-bottom:0"><div class="chips">${[['contacts','Contacts'],['follow','Follow-ups'],['insights','Insights']].map(t => `<button class="chip ${S.crm === t[0] ? 'on' : ''}" data-act="crm" data-crm="${t[0]}">${t[1]}</button>`).join('')}</div></div><div id="crmmain"></div>`;
-  ({contacts:tabContacts, follow:tabFollow, insights:tabInsights})[S.crm]();
+  $('#main').innerHTML = `<div class="sec" style="border:0;padding-bottom:0"><div class="chips">${[['contacts','Contacts'],['follow','Follow-ups'],['forms','Forms'],['insights','Insights']].map(t => `<button class="chip ${S.crm === t[0] ? 'on' : ''}" data-act="crm" data-crm="${t[0]}">${t[1]}</button>`).join('')}</div></div><div id="crmmain"></div>`;
+  ({contacts:tabContacts, follow:tabFollow, forms:tabForms, insights:tabInsights})[S.crm]();
 }
 
 /* ---------------- tab: contacts ---------------- */
@@ -900,7 +910,7 @@ function contactMeta(c){ return ['Met ' + fmtDate(c.met_at), cardName(c.card_id)
 function contactRow(c, extra = ''){
   return `<div class="crow" data-act="open" data-id="${c.id}" role="button" tabindex="0">
     ${c.is_new ? '<span class="dot" title="New from your card"></span>' : ''}
-    <div class="grow"><div class="row"><span class="n">${esc(c.full_name)}</span><span class="st ${esc(c.stage)}">${esc(stageName(c.stage))}</span></div><div class="m">${esc(extra || contactMeta(c))}</div></div>
+    <div class="grow"><div class="row"><span class="n">${esc(c.full_name)}</span><span class="st ${esc(c.stage)}">${esc(stageName(c.stage))}</span>${levelOf(c) ? `<span class="st ${levelOf(c)[0]}">${levelOf(c)[1]}</span>` : ''}</div><div class="m">${esc(extra || contactMeta(c))}</div></div>
     ${c.phone ? `<a class="ico" href="${esc(href('text', c.phone))}" aria-label="Text ${esc(c.full_name)}">${svg('text', 18)}</a><a class="ico" href="${esc(href('call', c.phone))}" aria-label="Call ${esc(c.full_name)}">${svg('call', 18)}</a>`
               : c.email ? `<a class="ico" href="${esc(href('email', c.email))}" aria-label="Email ${esc(c.full_name)}">${svg('email', 18)}</a>` : ''}
   </div>`;
@@ -939,7 +949,10 @@ async function contactSheet(id){
       <div class="two"><label class="f">Stage<select name="stage">${STAGES.map(s => `<option value="${s[0]}" ${c.stage === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
         <label class="f">Follow up on<input type="date" name="follow_up_on" value="${esc(c.follow_up_on || '')}"></label></div>
       ${t('met_place', 'Where you met', 'text', 120)}
-      <label class="f">Tags (comma separated)<input type="text" name="tags" value="${esc((c.tags || []).join(', '))}" maxlength="200"></label>
+      <label class="f">Lead level<select name="level"><option value="">Not set</option>${LEVELS.map(l => `<option value="${l[0]}" ${(c.tags || []).includes(l[0]) ? 'selected' : ''}>${l[1]}</option>`).join('')}</select></label>
+      <div class="col" style="gap:3px"><span class="mute" style="font-size:11px">Campaigns</span><div class="chips">${CAMPAIGNS.map(k => `<label class="chip ckc"><input type="checkbox" name="camp" value="${k[0]}" ${(c.tags || []).includes(k[0]) ? 'checked' : ''}>${k[1]}</label>`).join('')}</div>
+        <span class="mute small">${c.email || isNew ? 'A new level or campaign emails this person once it is set up in BoldTrail.' : 'No email on file, so level and campaign emails cannot reach this person.'}</span></div>
+      <label class="f">Other tags (comma separated)<input type="text" name="tags" value="${esc((c.tags || []).filter(x => !TJ.has(x)).join(', '))}" maxlength="200"></label>
       <label class="f">About<textarea name="note" maxlength="1000">${esc(c.note || '')}</textarea></label>
       <div class="err" id="cerr" role="alert"></div>
       <div class="two">${isNew ? '<span></span>' : '<button type="button" class="btn danger" id="cdel">Delete</button>'}<button class="btn pri" id="csave">Save</button></div>
@@ -949,7 +962,7 @@ async function contactSheet(id){
   $('#cf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = $('#cerr');
     const row = {full_name:String(f.get('full_name')).trim(), phone:String(f.get('phone')).trim(), email:String(f.get('email')).trim().toLowerCase(), company:String(f.get('company')).trim(), title:String(f.get('title')).trim(),
-      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:String(f.get('tags')).split(',').map(s => s.trim()).filter(Boolean).slice(0, 12), note:String(f.get('note')).trim(), is_new:false};
+      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:[f.get('level'), ...f.getAll('camp'), ...String(f.get('tags')).split(',').map(s => s.trim()).filter(s => s && !TJ.has(s)).slice(0, 12)].filter(Boolean), note:String(f.get('note')).trim(), is_new:false};
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
     const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
@@ -981,6 +994,38 @@ function tabFollow(){
     <h2 style="padding:12px 0 2px">Scheduled (${rows.length})</h2>
     ${rows.length ? rows.map(c => `<div class="row">${`<div class="grow">${contactRow(c, when(c) + (c.note ? ' · ' + c.note : ''))}</div>`}<button class="btn sm" data-act="fdone" data-id="${c.id}">Done</button></div>`).join('')
       : '<p class="mute">Nothing scheduled. Open a contact and set "Follow up on".</p>'}</div>`;
+}
+
+/* ---------------- tab: forms (build 14) ---------------- */
+const formUrl = k => location.origin + location.pathname.replace(/[^/]*$/, '') + 'form.html?u=' + (S.cards.find(c => c.type === 'Real estate' && c.published) || primary()).slug + '&f=' + k;
+async function tabForms(){
+  main().innerHTML = `<div class="sec"><h2>Links to send</h2>${Object.entries(FORMS).map(k => `<div class="row"><span class="grow">${k[1]}</span><a class="btn sm" href="${esc(formUrl(k[0]))}" target="_blank" rel="noopener">Open</a><button class="btn sm" data-act="formlink" data-k="${k[0]}">Copy link</button></div>`).join('')}</div>
+    <div class="sec" style="border:0" id="flist"><span class="mute">Loading…</span></div>`;
+  try{ S.forms = need(await sb.from('card_forms').select('*').eq('owner_id', S.user.id).order('created_at', {ascending:false}).limit(200)); }
+  catch(e){ const el = $('#flist'); if(el) el.innerHTML = `<span class="err">Could not load answers: ${esc(e.message)}</span>`; return; }
+  drawForms();
+}
+function formCard(x){
+  const c = S.contacts.find(k => k.id === x.contact_id), l = c && S.btl[c.id], was = (label, a, b, same) => b && !same ? `<div class="small"><span class="mute">${label}</span> ${a ? `<s class="mute">${esc(a)}</s> ` : ''}${esc(b)}</div>` : '';
+  const diff = x.kind === 'update' && c && x.status === 'new' ? was('Name', c.full_name, x.name, c.full_name.trim().toLowerCase() === x.name.toLowerCase()) + was('Email', c.email, x.email, c.email.toLowerCase() === x.email) + was('Cell', c.phone, x.phone, digits(c.phone).slice(-10) === digits(x.phone).slice(-10))
+    : was('Email', '', x.email) + was('Cell', '', x.phone);
+  return `<div class="fcard"><div class="row"><b class="grow ell">${esc(c ? c.full_name : x.name)}</b><span class="st ${x.status === 'new' ? 'lead' : 'network'}">${FORMS[x.kind]}</span><span class="mute small">${esc(fmtDate(x.created_at))}</span></div>
+    ${c ? '' : '<span class="small err">Nobody on file matched this person.</span>'}
+    ${diff}${Object.entries(x.data || {}).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}
+    ${x.status !== 'new' ? '' : `<div class="row wrap">${c ? `<button class="btn sm" data-act="open" data-id="${c.id}">Contact</button>` : `<button class="btn sm pri" data-act="formadd" data-id="${x.id}">Add as contact</button>`}
+      ${x.kind === 'wish' && l && l.bt_id ? `<a class="btn sm pri" href="https://app.boldtrail.com/contacts/${l.bt_id}/new-alert" target="_blank" rel="noopener">Set home alert</a>` : ''}
+      ${x.kind === 'update' ? (c ? `<button class="btn sm pri" data-act="formapply" data-id="${x.id}">Update contact</button><button class="btn sm" data-act="formdone" data-id="${x.id}">Ignore</button>` : `<button class="btn sm" data-act="formdone" data-id="${x.id}">Ignore</button>`)
+        : `<button class="btn sm" data-act="formdone" data-id="${x.id}">Done</button>`}</div>`}</div>`;
+}
+function drawForms(){
+  const el = $('#flist'); if(!el) return; const open = S.forms.filter(x => x.status === 'new'), done = S.forms.filter(x => x.status === 'done');
+  el.innerHTML = `<h2>To review (${open.length})</h2>${open.length ? open.map(formCard).join('') : '<span class="mute">Nothing waiting. Answers land here when a client sends a form.</span>'}${done.length ? `<h2>Done (${done.length})</h2>${done.slice(0, 50).map(formCard).join('')}` : ''}`;
+}
+async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
+const formNote = x => (FORMS[x.kind] + Object.entries(x.data || {}).map(a => `\n${a[0]}: ${a[1]}`).join('')).slice(0, 1000);
+async function formSave(b, fn, msg){
+  const x = S.forms.find(k => k.id === b.dataset.id); if(!x) return; b.disabled = true;
+  try{ await fn(x); toast(msg); try{ await loadContacts(); }catch{} drawForms(); btSync(false, true); }catch(e){ toast(e.message || 'Could not save'); b.disabled = false; }
 }
 
 /* ---------------- tab: insights ---------------- */
@@ -1022,6 +1067,19 @@ const ACT = {
   days(b){ S.days = +b.dataset.days; tabInsights(); },
   open(b, e){ if(e.target.closest('a')) return; contactSheet(b.dataset.id); },
   addcontact(){ contactSheet(null); },
+  async formlink(b){ try{ await navigator.clipboard.writeText(formUrl(b.dataset.k)); toast('Link copied'); }catch{ toast('Copy failed. Open the form and copy its address.'); } },
+  formdone(b){ formSave(b, x => formSet(x, {status:'done'}), 'Done'); },
+  formapply(b){ formSave(b, async x => {
+    const p = {full_name:x.name}; if(x.email) p.email = x.email; if(x.phone) p.phone = x.phone;
+    need(await sb.from('card_contacts').update(p).eq('id', x.contact_id));
+    if(Object.keys(x.data || {}).length) need(await sb.from('card_notes').insert({contact_id:x.contact_id, owner_id:S.user.id, body:formNote(x)}));
+    await formSet(x, {status:'done'});
+  }, 'Contact updated'); },
+  formadd(b){ formSave(b, async x => {
+    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual'}).select().single());
+    need(await sb.from('card_notes').insert({contact_id:c.id, owner_id:S.user.id, body:formNote(x)}));
+    await formSet(x, {contact_id:c.id, status:'done'});
+  }, 'Contact added'); },
   btsync(){ btSync(true); },
   async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; tabFollow(); },
   additem(b){ const g = b.dataset.grp, used = I.items.filter(x => x.grp === g).map(x => x.label), l = g === 'link' ? 'Website' : (LABELS[g].find(o => !used.includes(o)) || LABELS[g][0]);
