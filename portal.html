@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1620">
+<meta name="robots" content="noindex">
+<title>Client portal</title>
+<link rel="icon" type="image/png" sizes="192x192" href="image/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1620;--panel:#18212D;--chip:#1D2836;--line:#2A394B;--text:#F2EDE4;--mute:#A9B6C4;--acc:#E0B15C;--accink:#14100A;--bad:#F09A8A}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0}h1{font-size:24px;line-height:1.15}h2{font-size:16px}p{margin:0}a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}[hidden]{display:none!important}
+#app{max-width:460px;margin:0 auto;min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.mute{color:var(--mute)}.small{font-size:12px}.err{color:var(--bad);font-size:13px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}.btn:disabled{opacity:.55}
+.lnk{background:none;border:0;color:var(--acc);cursor:pointer;min-height:44px;padding:0 4px;font-weight:600}.lnk.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 8px}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec{padding:12px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--chip)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:0 16px 10px}.seg.in{padding:0}
+.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+input,select,textarea{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 10px;color:var(--text);font-size:16px;color-scheme:dark}textarea{min-height:64px;resize:vertical}
+.li{display:flex;align-items:center;gap:8px;min-height:52px;padding:5px 0;border:0;border-bottom:1px solid var(--chip);background:none;width:100%;text-align:left}button.li{cursor:pointer}
+.li b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li .m{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--chip);color:#C9D4E0;flex:none}.pill.on{background:var(--acc);color:var(--accink);font-weight:600}
+form{display:flex;flex-direction:column;gap:8px}details>summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:44px;display:flex;align-items:center}
+.copy{display:flex;gap:8px;align-items:center;background:var(--panel);border-radius:10px;padding:8px}.copy input{font-size:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
+</style>
+</head>
+<body>
+<main id="app"><p class="sec mute">Loading…</p></main>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+/* Chris's side of the client portal. Opened from a contact in Digital Card: portal.html?contact=<contact id>. Uses Digital Card's sign-in. */
+const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co', SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
+const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js', TZ = 'America/Chicago';
+/* Shared sign-in cookie, copied from Digital Card. Do not change the adapter or the 'tp-auth' key. */
+const COOKIE_DOMAIN='turnerjonesmgmt.com';
+const useCookie=location.protocol==='https:'&&location.hostname.endsWith(COOKIE_DOMAIN);
+function slimSession(v){
+  try{ const s=JSON.parse(v); if(!s||!s.access_token) return v; const u=s.user||{};
+    return JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,token_type:s.token_type||'bearer',expires_in:s.expires_in,expires_at:s.expires_at,
+      user:{id:u.id,email:u.email,aud:u.aud||'authenticated',role:u.role||'authenticated',app_metadata:u.app_metadata||{},user_metadata:{},created_at:u.created_at||''}});
+  }catch{ return v; }
+}
+function readCookie(k){ const m=document.cookie.match(new RegExp('(?:^|; )'+k.replace(/[.$?*|{}()\[\]\\\/+^]/g,'\\$&')+'=([^;]*)')); return m?decodeURIComponent(m[1]):null; }
+const cookieStorage={
+  getItem:k=>{ const c=readCookie(k); if(c) return c; try{ return localStorage.getItem(k); }catch{ return null; } },
+  setItem:(k,v)=>{ document.cookie=k+'='+encodeURIComponent(slimSession(v))+'; Domain=.'+COOKIE_DOMAIN+'; Path=/; Max-Age=31536000; Secure; SameSite=Lax'; try{ localStorage.setItem(k,v); }catch{} },
+  removeItem:k=>{ document.cookie=k+'=; Domain=.'+COOKIE_DOMAIN+'; Path=/; Max-Age=0; Secure; SameSite=Lax'; try{ localStorage.removeItem(k); }catch{} }
+};
+const $ = q => document.querySelector(q), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const need = r => { if (r.error) throw r.error; return r.data; };
+const one = r => { const d = need(r); if (!d?.length) throw new Error('That was not saved. Sign in again and retry.'); return d[0]; };
+let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], set: {}, cur: null, link: null };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+const fmt = (d, o) => new Date(d).toLocaleString('en-US', { timeZone: TZ, ...o });
+const month = m => new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+/* What the clock says in Auburn, to the moment it means. */
+function central(v) {
+  const guess = Date.parse(v + ':00Z'), shown = t => Date.parse(new Date(t).toLocaleString('sv-SE', { timeZone: TZ }).replace(' ', 'T') + 'Z');
+  let t = guess - (shown(guess) - guess); t += guess - shown(t); return new Date(t).toISOString();
+}
+const areas = v => [...new Set(v.split(',').map(s => s.trim()).filter(Boolean))].slice(0, 12);
+const web = v => { v = v.trim(); return !v || /^https?:\/\//i.test(v) ? v : 'https://' + v; };
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load the sign-in code. Check your connection.')); document.head.append(s); });
+
+async function pull() {
+  const [c, e, r, p, q, s] = await Promise.all([
+    sb.from('port_clients').select('*').order('name'), sb.from('port_events').select('*').order('starts_at'), sb.from('port_resources').select('*').order('created_at', { ascending: false }),
+    sb.from('port_reports').select('*').order('month', { ascending: false }), sb.from('port_searches').select('*').order('created_at'), sb.from('port_settings').select('*')]);
+  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {} });
+}
+async function boot() {
+  try {
+    await loadScript(SB_SRC);
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, useCookie ? { auth: { storage: cookieStorage, storageKey: 'tp-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } } : undefined);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { app.innerHTML = '<div class="sec"><h1>Client portal</h1><p class="mute">Sign in to Digital Card first, then come back here.</p><a class="btn pri" href="./">Go to sign-in</a></div>'; return; }
+    me = session.user.id;
+    if (need(await sb.rpc('core_is_owner')) !== true) { app.innerHTML = '<div class="sec"><h1>Client portal</h1><p class="mute">This page is for Chris only.</p><a class="btn" href="./">Back to Digital Card</a></div>'; return; }
+    await pull();
+    const id = new URLSearchParams(location.search).get('contact');
+    if (/^[0-9a-f-]{36}$/i.test(id || '')) {
+      const c = S.clients.find(x => x.contact_id === id);
+      if (c) S.cur = c.id; else S.add = need(await sb.from('card_contacts').select('id,full_name,email').eq('id', id))[0] || null;
+    }
+    draw();
+  } catch (e) { app.innerHTML = `<div class="sec"><h1>Client portal</h1><p>Could not load: ${esc(e.message)}</p><button class="btn pri" onclick="location.reload()">Try again</button></div>`; }
+}
+
+/* ---------- pieces ---------- */
+const evRow = e => `<div class="li"><div class="grow"><b>${esc(e.title)}</b><div class="m">${fmt(e.starts_at, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.place ? ' · ' + esc(e.place) : ''}</div></div><button class="lnk bad" data-del="port_events" data-id="${e.id}" aria-label="Remove ${esc(e.title)}">Remove</button></div>`;
+const reRow = r => `<div class="li"><div class="grow"><b>${esc(r.title)}</b><div class="m">${r.path ? 'File' : esc(r.url.replace(/^https?:\/\//, ''))}</div></div><button class="lnk bad" data-del="port_resources" data-id="${r.id}" aria-label="Remove ${esc(r.title)}">Remove</button></div>`;
+const evForm = () => `<details><summary>Add a date</summary><form data-form="event"><div class="two"><label class="f">Type<select name="kind"><option value="showing">Showing</option><option value="inspection">Inspection</option><option value="closing">Closing</option><option value="event">Event</option></select></label><label class="f">When (Central)<input type="datetime-local" name="at" required></label></div>
+  <label class="f">Title<input name="title" maxlength="160" required></label><label class="f">Place<input name="place" maxlength="200"></label><label class="f">Note<textarea name="note" maxlength="1000"></textarea></label><button class="btn pri">Add date</button></form></details>`;
+const reForm = () => `<details><summary>Share a resource</summary><form data-form="resource"><label class="f">Title<input name="title" maxlength="160" required></label><label class="f">Link<input name="url" inputmode="url" placeholder="https://"></label><label class="f">Or a file (up to 25 MB)<input type="file" name="file"></label><label class="f">Note<textarea name="note" maxlength="1000"></textarea></label><button class="btn pri">Share</button></form></details>`;
+function shared(id) {
+  const now = Date.now() - 864e5, ev = S.events.filter(e => e.client_id === id), up = ev.filter(e => Date.parse(e.starts_at) > now), old = ev.filter(e => Date.parse(e.starts_at) <= now), re = S.resources.filter(r => r.client_id === id);
+  return `<div class="sec"><h2>Calendar</h2><div>${up.map(evRow).join('') || '<p class="mute">Nothing coming up.</p>'}</div>${old.length ? `<details><summary>Past dates (${old.length})</summary>${old.reverse().map(evRow).join('')}</details>` : ''}${evForm()}</div>
+    <div class="sec"><h2>Resources</h2><div>${re.map(reRow).join('') || '<p class="mute">Nothing shared yet.</p>'}</div>${reForm()}</div>`;
+}
+const LEVEL = { client: 'Client', invited: 'Invited' };
+const nav = () => `<div class="top"><h1>Client portal</h1><a class="lnk" style="display:inline-flex;align-items:center" href="./">Digital Card</a></div><div class="seg">${[['clients', 'Clients'], ['everyone', 'For everyone'], ['reports', 'Area reports']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join('')}</div>`;
+const addForm = c => `<form data-form="client">${c ? `<input type="hidden" name="contact_id" value="${esc(c.id)}">` : ''}<label class="f">Name<input name="name" maxlength="120" value="${esc(c?.full_name)}" required></label><label class="f">Email they sign in with<input type="email" name="email" value="${esc(/@kvleads\.com$/i.test(c?.email || '') ? '' : c?.email)}" required></label><label class="f">Areas for the monthly report<input name="areas" placeholder="Auburn, 36801"></label>
+  <label class="f">What they get<select name="level"><option value="client">Client: sign-in and monthly report</option><option value="invited">Invited: homes, calendar and resources too</option></select></label><button class="btn pri">Add client</button><p class="small mute">Nothing is sent until you send a sign-in link.</p></form>`;
+
+function clientPage(c) {
+  const qs = S.searches.filter(q => q.client_id === c.id), l = S.link?.id === c.id ? S.link : null;
+  return `<div class="top"><button class="lnk" data-back>‹ Clients</button><span class="pill ${c.active ? 'on' : ''}">${c.active ? 'On' : 'Shut off'}</span></div>
+  <div class="sec" style="padding-top:0"><h1>${esc(c.name)}</h1><p class="mute">${esc(c.email)} · ${c.last_seen_at ? 'last opened ' + fmt(c.last_seen_at, { month: 'short', day: 'numeric' }) : 'has not signed in yet'}</p>
+    <div class="seg in">${Object.entries(LEVEL).map(([k, n]) => `<button data-level="${k}" aria-pressed="${c.level === k}">${n}</button>`).join('')}</div>
+    <p class="small mute">${c.level === 'invited' ? 'Sees the monthly report, homes, calendar and resources.' : 'Sees the monthly report only. Dates and resources stay hidden until you invite them.'}</p></div>
+  <div class="sec"><h2>Sign-in link</h2>${c.active ? `<div class="two"><button class="btn pri" data-invite="1">Email it</button><button class="btn" data-invite="">Get link to text</button></div>${l ? `<p class="${l.error ? 'err' : 'mute'}">${l.sent ? 'Sent to ' + esc(c.email) + '.' : l.error ? esc(l.error) + '. Send this link yourself.' : 'Works once, within 7 days.'}</p>${l.sent ? '' : `<div class="copy"><input id="lk" readonly value="${esc(l.link)}" aria-label="Sign-in link"><button class="btn" data-copy>Copy</button></div>`}` : ''}` : '<p class="mute">Turn this client back on to send a link.</p>'}</div>
+  <div class="sec"><h2>Areas</h2><form data-form="areas"><div class="row"><input name="areas" class="grow" value="${esc(c.areas.join(', '))}" aria-label="Areas for the monthly report" placeholder="Auburn, 36801"><button class="btn">Save</button></div></form></div>
+  <div class="sec"><h2>Home searches</h2><div>${qs.map(q => `<div class="li"><div class="grow"><b>${esc(q.areas.join(', '))}</b><div class="m">${esc([q.price_min && '$' + q.price_min.toLocaleString() + '+', q.price_max && 'to $' + q.price_max.toLocaleString(), q.beds && q.beds + '+ bed', q.baths && q.baths + '+ bath', ...q.types].filter(Boolean).join(' · ') || 'Any home')}</div></div><button class="lnk bad" data-del="port_searches" data-id="${q.id}" aria-label="Remove search ${esc(q.areas.join(', '))}">Remove</button></div>`).join('') || '<p class="mute">None yet.</p>'}</div>
+    ${S.wish ? `<div class="sec" style="background:var(--panel);border-radius:10px;border:0"><p><b>Wish list from ${esc(S.wish.name)}</b>, ${fmt(S.wish.created_at, { month: 'short', day: 'numeric' })}</p><p class="mute">${esc(Object.entries(S.wish.data).filter(([k]) => k !== 'Send homes').map(([k, v]) => k + ': ' + v).join(' · '))}</p><button class="btn pri" data-usewish>Use as their search</button></div>` : `<button class="btn" data-wish>Use their wish list</button>`}
+    ${S.set.listings_on ? '' : '<p class="small mute">Clients see matches here once MLS listings are approved and switched on.</p>'}</div>
+  ${shared(c.id)}
+  <div class="sec" style="border:0"><button class="btn" data-active="${c.active ? '' : 1}">${c.active ? 'Shut off access' : 'Turn access back on'}</button><p class="small mute">${c.active ? 'Signs them out everywhere right away. Nothing is deleted.' : ''}</p></div>`;
+}
+const TABS = {
+  clients: () => `<div class="sec">${S.add ? `<h2>Add ${esc(S.add.full_name)}</h2>${addForm(S.add)}` : `<details><summary>Add a client</summary><label class="f">Find them in your contacts<input type="search" id="find" placeholder="Name or email" autocomplete="off"></label><div id="hits"></div></details>`}</div>
+    <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
+  everyone: () => `<p class="sec mute">Every invited client sees these.</p>${shared(null)}<div class="sec" style="border:0"><h2>Home search site</h2><form data-form="site"><label class="f">Your BoldTrail website<input name="url" inputmode="url" value="${esc(S.set.search_url)}" placeholder="https://"></label><button class="btn">Save</button></form><p class="small mute">MLS listings in the portal are ${S.set.listings_on ? 'on' : 'off until eXp, the MLS and BoldTrail approve. Until then, Search homes opens this site'}.</p></div>`,
+  reports: () => `<div class="sec"><details ${S.reports.length ? '' : 'open'}><summary>Add a report</summary><form data-form="report"><div class="two"><label class="f">Area<input name="area" maxlength="80" list="ar" required><datalist id="ar">${[...new Set(S.clients.flatMap(c => c.areas))].map(a => `<option value="${esc(a)}">`).join('')}</datalist></label><label class="f">Month<input type="month" name="month" value="${new Date().toLocaleDateString('en-CA', { timeZone: TZ }).slice(0, 7)}" required></label></div>
+      <div class="two"><label class="f">Homes for sale<input name="for_sale" inputmode="numeric"></label><label class="f">Median price<input name="median" inputmode="numeric"></label><label class="f">New this month<input name="new" inputmode="numeric"></label><label class="f">Price drops<input name="reduced" inputmode="numeric"></label></div>
+      <label class="f">What it means for them<textarea name="note" maxlength="2000"></textarea></label><label class="f">Link to the full report<input name="url" inputmode="url" placeholder="https://"></label><button class="btn pri">Save report</button><p class="small mute">Clients with this area see it right away. Saving the same area and month again replaces it.</p></form></details></div>
+    <div class="sec" style="border:0">${S.reports.map(r => `<div class="li"><div class="grow"><b>${esc(r.area)}, ${month(r.month)}</b><div class="m">${esc([r.stats.for_sale && r.stats.for_sale + ' for sale', r.stats.median && 'median $' + Number(r.stats.median).toLocaleString(), r.note].filter(Boolean).join(' · '))}</div></div><button class="lnk bad" data-del="port_reports" data-id="${r.id}" aria-label="Remove ${esc(r.area)} ${month(r.month)}">Remove</button></div>`).join('') || '<p class="mute">No reports yet.</p>'}</div>`
+};
+function draw(top) { const c = S.clients.find(x => x.id === S.cur); app.innerHTML = c ? clientPage(c) : nav() + TABS[S.tab](); if (top) scrollTo(0, 0); }
+
+/* ---------- actions ---------- */
+async function run(b, f, said) {
+  if (b) b.disabled = true;
+  try { const top = await f(); await pull(); draw(top === true); if (said) toast(said); }
+  catch (e) { if (b) b.disabled = false; toast(e.code === '23505' ? 'That email is already a client.' : e.message); }
+}
+const num = v => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return n ? Math.round(n) : null; };
+const FORMS = {
+  client: async f => { const r = one(await sb.from('port_clients').insert({ contact_id: f.get('contact_id') || null, name: f.get('name').trim(), email: f.get('email').trim().toLowerCase(), level: f.get('level'), areas: areas(f.get('areas')) }).select()); S.cur = r.id; S.add = null; S.link = S.wish = null; return true; },
+  areas: async f => one(await sb.from('port_clients').update({ areas: areas(f.get('areas')) }).eq('id', S.cur).select()),
+  event: async f => one(await sb.from('port_events').insert({ client_id: S.cur, kind: f.get('kind'), title: f.get('title').trim(), starts_at: central(f.get('at')), place: f.get('place').trim(), note: f.get('note').trim() }).select()),
+  resource: async f => {
+    const file = f.get('file'), url = web(f.get('url')), has = file && file.size; if (!!url === !!has) throw new Error('Add a link or a file, one of the two.');
+    let path = ''; if (has) { if (file.size > 26214400) throw new Error('That file is over 25 MB.'); path = `${me}/${crypto.randomUUID()}/${file.name.replace(/[^\w.\- ]+/g, '_').slice(-80)}`; need(await sb.storage.from('port-files').upload(path, file)); }
+    const r = await sb.from('port_resources').insert({ client_id: S.cur, title: f.get('title').trim(), note: f.get('note').trim(), url, path }).select();
+    if (r.error && path) await sb.storage.from('port-files').remove([path]); one(r);
+  },
+  report: async f => {
+    const area = f.get('area').trim(), m = f.get('month') + '-01', stats = {}; for (const k of ['for_sale', 'median', 'new', 'reduced']) { const n = num(f.get(k)); if (n) stats[k] = n; }
+    const v = { area, month: m, stats, note: f.get('note').trim(), url: web(f.get('url')) }, had = S.reports.find(r => r.month === m && r.area.toLowerCase() === area.toLowerCase());
+    one(await (had ? sb.from('port_reports').update(v).eq('id', had.id) : sb.from('port_reports').insert(v)).select());
+  },
+  site: async f => { const v = f.get('url').trim(); one(await sb.from('port_settings').update({ search_url: v ? web(v).replace(/^http:/i, 'https:') : '' }).eq('owner_id', me).select()); }
+};
+const SAID = { client: 'Client added', areas: 'Areas saved', event: 'Date added', resource: 'Shared', report: 'Report saved', site: 'Saved' };
+app.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.form, f = new FormData(e.target); run(e.target.querySelector('.btn'), () => FORMS[k](f), SAID[k]); });
+let ft; app.addEventListener('input', e => {
+  if (e.target.id !== 'find') return; clearTimeout(ft); const q = e.target.value.replace(/[%,()"\\*]/g, ' ').trim();
+  ft = setTimeout(async () => { const h = $('#hits'); if (!h) return; if (q.length < 2) { h.innerHTML = ''; return; }
+    const r = await sb.from('card_contacts').select('id,full_name,email').or(`full_name.ilike."%${q}%",email.ilike."%${q}%"`).order('full_name').limit(8);
+    h.innerHTML = r.error ? `<p class="err">${esc(r.error.message)}</p>` : r.data.map(c => `<button class="li" data-add="${c.id}"><div class="grow"><b>${esc(c.full_name)}</b><div class="m">${esc(c.email || 'no email on file')}</div></div></button>`).join('') || '<p class="mute">Nobody by that name. Add them in Digital Card first.</p>';
+    S.hits = r.data || []; }, 250);
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, set = (v, m) => run(b, async () => one(await sb.from('port_clients').update(v).eq('id', S.cur).select()), m);
+  if (d.tab) { S.tab = d.tab; S.add = null; draw(true); }
+  else if ('back' in d) { S.cur = S.link = S.wish = null; draw(true); }
+  else if (d.open) { S.cur = d.open; S.link = S.wish = null; draw(true); }
+  else if (d.add) { const had = S.clients.find(c => c.contact_id === d.add); if (had) S.cur = had.id; else S.add = S.hits.find(c => c.id === d.add); draw(true); }
+  else if (d.level) set({ level: d.level });
+  else if ('active' in d) set({ active: !!d.active }, d.active ? 'Access is on. Send a new link.' : 'Access shut off');
+  else if ('invite' in d) run(b, async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SUPABASE_URL + '/functions/v1/client-portal', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session?.access_token }, body: JSON.stringify({ op: 'invite', client_id: S.cur, send: !!d.invite }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); S.link = { id: S.cur, ...j };
+  });
+  else if ('copy' in d) navigator.clipboard.writeText($('#lk').value).then(() => toast('Copied'), () => { $('#lk').select(); toast('Press copy on your keyboard'); });
+  else if ('wish' in d) run(b, async () => {
+    const c = S.clients.find(x => x.id === S.cur), q = sb.from('card_forms').select('name,email,data,created_at').eq('kind', 'wish').order('created_at', { ascending: false }).limit(1);
+    S.wish = need(await (c.contact_id ? q.eq('contact_id', c.contact_id) : q.eq('email', c.email)))[0]; if (!S.wish) throw new Error('No wish list from this client yet.');
+  });
+  else if ('usewish' in d) run(b, async () => {
+    const w = S.wish.data, first = v => num(String(v || '').split('+')[0]);
+    one(await sb.from('port_searches').insert({ client_id: S.cur, name: 'Wish list', areas: areas(w.Areas || ''), price_min: num(w['Lowest price']), price_max: num(w['Highest price']), beds: first(w.Beds), baths: first(w.Baths), types: areas(w['Home type'] || '') }).select()); S.wish = null;
+  }, 'Search added');
+  else if (d.del) {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Remove'; } }, 4000); return; }
+    run(b, async () => { const r = one(await sb.from(d.del).delete().eq('id', d.id).select()); if (r.path) await sb.storage.from('port-files').remove([r.path]); }, 'Removed');
+  }
+});
+boot();
+</script>
+</body>
+</html>

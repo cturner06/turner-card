@@ -166,7 +166,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 14;
+const BUILD = 15;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -941,7 +941,7 @@ async function contactSheet(id){
     <div class="row"><h2 class="grow">${isNew ? 'Add contact' : esc(c.full_name)}</h2><button class="btn sm" id="cclose">Close</button></div>
     ${isNew ? '' : `<span class="mute small">Met ${esc(fmtDate(c.met_at))} · ${c.source === 'exchange' ? 'came from your ' + esc(cardName(c.card_id) || 'card') + ' card' : c.source === 'import' ? 'came from BoldTrail' : 'added by you'}${btTag(id)}</span>
       ${Object.keys(c.answers || {}).length ? `<div class="col" style="gap:2px;padding:8px;border-radius:10px;background:var(--panel)">${Object.entries(c.answers).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}</div>` : ''}
-      <div class="row wrap">${c.phone ? `<a class="btn sm" href="${esc(href('call', c.phone))}">Call</a><a class="btn sm" href="${esc(href('text', c.phone))}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="${esc(href('email', c.email))}">Email</a>` : ''}</div>`}
+      <div class="row wrap">${c.phone ? `<a class="btn sm" href="${esc(href('call', c.phone))}">Call</a><a class="btn sm" href="${esc(href('text', c.phone))}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="${esc(href('email', c.email))}">Email</a>` : ''}${S.bt ? `<a class="btn sm" href="portal.html?contact=${esc(id)}">Client portal</a>` : ''}</div>`}
     <form id="cf" class="col">
       ${t('full_name', 'Name', 'text', 120)}
       <div class="two">${t('phone', 'Phone', 'tel', 40)}${t('email', 'Email', 'email')}</div>
