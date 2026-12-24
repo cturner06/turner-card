@@ -119,13 +119,25 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 /* build 14: campaign ticks */
 .ckc{display:inline-flex;align-items:center;gap:5px;min-height:28px;cursor:pointer}.ckc input{margin:0;accent-color:var(--acc)}.ckc:has(input:checked){border-color:var(--acc)}
 .fcard{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;background:var(--panel)}
+/* build 16: admin side */
+.own .main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.nav{z-index:10}.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:0;position:relative}
+.nav svg{stroke:currentColor}.nav i{position:absolute;top:4px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:var(--accink);font:700 10px/16px Inter,sans-serif}
+.li{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 0;border-bottom:1px solid var(--chip)}
+.li .t{display:flex;align-items:center;gap:6px;min-width:0}.li .t b{font-weight:600}
+.li .m{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li .m.full{white-space:normal}
+.li button.grow{background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:38px}
+.li .at{font-size:11px;color:var(--mute);white-space:nowrap}
+.day{width:38px;height:38px;border-radius:9px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;color:var(--mute);line-height:1.15}.day b{font-size:14px;color:var(--text)}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.four>*{flex-direction:column;gap:3px;font-size:12px;min-height:54px;padding:0}.four svg{stroke:var(--acc)}
+.own .btn{font-size:13px}.own button.chip.big{min-height:36px;padding:0 12px}
+.lbl{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}
 /* build 8: compact owner screens */
 .own{font-size:13px}
 .own .top{padding:8px 12px 6px;gap:6px;justify-content:flex-start}.own .top h1{font-size:17px}.own .top select{width:auto;max-width:150px}
 .seg{display:flex;gap:2px;padding:3px;margin:0 12px 4px;border-radius:10px;background:var(--panel)}
 .pvhome .pc{min-height:0}.x.star{color:var(--mute)}.x.star.on{color:var(--acc);border-color:var(--acc)}
 .seg button{flex:1 1 auto;white-space:nowrap;min-height:30px;border:0;border-radius:8px;background:none;color:#C9D4E0;font-size:11px;font-weight:600;cursor:pointer;padding:0 2px}.seg button.on{background:var(--acc);color:var(--accink)}
-.own .main{padding-bottom:16px}
 .own .sec{padding:8px 12px;gap:6px}
 .own h2{font:700 11px Inter,system-ui,sans-serif;color:var(--acc);letter-spacing:.05em;text-transform:uppercase}
 .own input[type=text],.own input[type=email],.own input[type=tel],.own input[type=search],.own input[type=date],.own select,.own textarea{min-height:30px;padding:3px 8px;font-size:13px;border-radius:7px}
@@ -166,7 +178,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 15;
+const BUILD = 16;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -214,6 +226,11 @@ const ICON = {
   email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  today:'<path d="M4 11l8-7 8 7v9H4z"/>',
+  people:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>',
+  clients:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  control:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  note:'<path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const svg = (k, n = 20) => `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ICON.web}</svg>`;
@@ -418,7 +435,7 @@ function exchangeSheet(auto){
    OWNER APP  (sign-in follows "09 Standard – Sign-in & Access")
    ===================================================================== */
 let sb = null;
-const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], forms:[], cur:null, tab:'home', crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false};
+const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], forms:[], cur:null, tab:'today', person:null, af:'all', act:[], ports:[], dates:[], pset:null, alerts:null, site:[], cviews:0, boss:false, crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false};
 let D = null; // working copy of the card being edited
 const RECOVERY = /type=recovery/.test(location.hash);
 /* Shared sign-in across the family apps: the session lives in a cookie on .turnerjonesmgmt.com.
@@ -581,8 +598,9 @@ async function btSync(manual, quick){ // quick: send what was just saved, skip r
   if(manual) toast(msg);
   if(!S.user) return;
   // Redraw only the list, never an open form or the search box being typed in.
-  if(S.tab === 'crm' && S.crm === 'contacts') drawContactList();
-  if(S.tab === 'crm' && S.crm === 'follow' && sheetEl.hidden) tabFollow();
+  if(S.tab === 'crm' && !S.person && S.crm === 'contacts') drawContactList();
+  if(S.tab === 'crm' && !S.person && S.crm === 'follow' && sheetEl.hidden) tabFollow();
+  await loadAdmin(); adminRedraw();
   if(btAgain){ btAgain = false; btSync(false, true); }
 }
 async function loadAll(){
@@ -610,13 +628,18 @@ async function start(){
     await loadAll();
     if(!S.cards.length){ need(await sb.rpc('card_start_blank')); await loadAll(); if(!S.cards.length) return waiting(); }
     if(!S.cards.some(c => c.id === S.cur)) S.cur = primary().id;
-    draftInfo(); draftCard(); render();
+    draftInfo(); draftCard(); goTo(P.get('go'), true); render();
+    loadAdmin().then(adminRedraw);
     loadBt().then(() => { if(S.bt) btSync(); }).catch(() => {});
   }catch(e){ errorScreen(e); }
 }
 
 /* ---------------- shell ---------------- */
-const TABS = [['home','Home'], ['info','My info'], ['cards','Cards'], ['setup','Setup'], ['design','Design'], ['crm','Contacts']];
+/* build 16: five screens at the bottom. The card pages (CARDTABS) live under Control. */
+const CARDTABS = [['home','My card'], ['info','My info'], ['cards','Cards'], ['setup','Setup'], ['design','Design']];
+const NAV = [['today','Today'], ['crm','People'], ['clients','Clients'], ['cal','Calendar'], ['control','Control']];
+const TABS = CARDTABS.concat(NAV);
+const NAVICON = {today:'today', crm:'people', clients:'clients', cal:'booking', control:'control'};
 
 /* ---------------- tab: my info ---------------- */
 async function saveInfo(btn){
@@ -730,19 +753,227 @@ const LABELS = {phone:['Mobile','Office','Second line','Home','Fax','Other'], em
 const DSHORT = {layout:'Layout', shape:'Photo shape', size:'Photo size', ring:'Photo ring', banner:'Banner', bannerH:'Banner height', theme:'Theme', font:'Font', buttons:'Buttons', corners:'Corners'};
 const ell = s => `<span class="mute">${esc(s)}</span>`;
 function render(){
-  const newCount = S.contacts.filter(c => c.is_new).length, perCard = S.tab === 'setup' || S.tab === 'design';
+  const card = CARDTABS.some(t => t[0] === S.tab), perCard = S.tab === 'setup' || S.tab === 'design', who = S.tab === 'crm' && S.person && S.contacts.find(c => c.id === S.person);
+  if(!who) S.person = null;
   app.className = 'own';
   app.innerHTML = `
-    <div class="top"><h1 class="ell">${esc(S.tab === 'home' ? primary().name : TABS.find(t => t[0] === S.tab)[1])}</h1>${S.tab === 'home' ? `<span class="st ${primary().published ? 'closed' : 'network'}">${primary().published ? 'Live' : 'Draft'}</span>` : ''}<span class="grow"></span>
+    <div class="top">${who ? '<button class="btn sm" data-act="back" aria-label="Back">‹</button>' : ''}<h1 class="ell">${esc(who ? who.full_name : S.tab === 'home' ? primary().name : TABS.find(t => t[0] === S.tab)[1])}</h1>${S.tab === 'home' ? `<span class="st ${primary().published ? 'closed' : 'network'}">${primary().published ? 'Live' : 'Draft'}</span>` : ''}<span class="grow"></span>
+      ${who ? '<button class="btn sm" data-act="editperson">Edit</button>' : ''}
+      ${S.tab === 'today' ? `<span class="mute small">${new Date().toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'})}</span>` : ''}
+      ${S.tab === 'today' ? '<button class="btn sm pri" data-act="addcontact">Add</button>' : ''}
+      ${S.tab === 'clients' && S.boss ? '<a class="btn sm pri" href="portal.html">Add client</a>' : ''}
+      ${S.tab === 'cal' && S.boss ? '<button class="btn sm pri" data-act="adddate">Add date</button>' : ''}
       ${S.tab === 'home' ? `<button class="btn sm" data-act="sharecard" data-id="${primary().id}">Share</button><button class="btn sm" data-act="shareqr">QR</button><button class="btn sm pri" data-act="editcard" data-id="${primary().id}">Edit</button>` : ''}
       ${perCard ? `<select id="pick" aria-label="Card being edited">${S.cards.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
       ${S.tab === 'design' ? '<button class="btn sm" data-act="preview">Preview</button>' : ''}
       ${S.tab === 'cards' ? '<button class="btn sm pri" data-act="newcard">New card</button>' : ''}
       ${S.tab === 'info' || perCard ? '<button class="btn sm pri" data-act="save">Save</button>' : ''}</div>
-    <div class="seg">${TABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}${t[0] === 'crm' && newCount ? ' ' + newCount : ''}</button>`).join('')}</div>
-    <div class="main" id="main"></div>`;
-  ({home:tabHome, info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:tabCrm})[S.tab]();
+    ${card ? `<div class="seg">${CARDTABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>` : ''}
+    <div class="main" id="main"></div>
+    <nav class="nav" aria-label="Main"><div>${NAV.map(t => { const on = S.tab === t[0] || (card && t[0] === 'control'); return `<button data-act="tab" data-tab="${t[0]}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${svg(NAVICON[t[0]])}${t[1]}${t[0] === 'today' ? '<i id="nbadge" hidden></i>' : ''}</button>`; }).join('')}</div></nav>`;
+  ({home:tabHome, info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:who ? () => personPage(who) : tabCrm, today:tabToday, clients:tabClients, cal:tabCal, control:tabControl})[S.tab]();
+  badge();
 }
+
+/* =====================================================================
+   ADMIN SIDE (build 16)
+   Reads the history in card_activity and the portal's own tables. Anything not installed yet simply shows as empty.
+   ===================================================================== */
+const TZ = 'America/Chicago';
+const dayOf = v => new Date(v).toLocaleDateString('sv-SE', {timeZone: TZ});
+const clock = v => new Date(v).toLocaleTimeString('en-US', {timeZone: TZ, hour:'numeric', minute:'2-digit'});
+const ago = v => dayOf(v) === dayOf(Date.now()) ? clock(v) : fmtDate(dayOf(v));
+/* What the clock says in Auburn, to the moment it means (same as the portal page). */
+function central(v){
+  const guess = Date.parse(v + ':00Z'), shown = t => Date.parse(new Date(t).toLocaleString('sv-SE', {timeZone: TZ}).replace(' ', 'T') + 'Z');
+  let t = guess - (shown(guess) - guess); t += guess - shown(t); return new Date(t).toISOString();
+}
+let adminAt = 0;
+async function loadAdmin(){
+  if(!S.user) return; const uid = S.user.id, soft = async q => { try{ const x = await q; return x.error ? null : x.data; }catch{ return null; } };
+  const dayStart = central(dayOf(Date.now()) + 'T00:00');
+  const [boss, act, forms, ports, dates, pset, alerts, site, views] = await Promise.all([soft(sb.rpc('core_is_owner')),
+    soft(sb.from('card_activity').select('*').eq('owner_id', uid).neq('kind', 'morning').order('at', {ascending:false}).order('id', {ascending:false}).limit(300)),
+    soft(sb.from('card_forms').select('*').eq('owner_id', uid).order('created_at', {ascending:false}).limit(200)),
+    soft(sb.from('port_clients').select('*').eq('owner_id', uid).order('name')),
+    soft(sb.from('port_events').select('*').eq('owner_id', uid).gte('starts_at', dayStart).order('starts_at')),
+    soft(sb.from('port_settings').select('*').eq('owner_id', uid).maybeSingle()), soft(sb.from('card_alerts').select('*').eq('owner_id', uid).maybeSingle()),
+    soft(sb.from('card_site_days').select('*').order('day', {ascending:false}).limit(90)),
+    soft(sb.from('card_events').select('id').eq('kind', 'view').gte('at', dayStart).limit(1000))]);
+  if(!S.user) return;
+  Object.assign(S, {boss: boss === true, act: act || S.act, forms: forms || S.forms, ports: ports || S.ports, dates: dates || S.dates, pset: pset || S.pset, alerts: alerts || S.alerts, site: site || S.site, cviews: views ? views.length : S.cviews});
+  adminAt = Date.now();
+}
+/* Repaint after fresh data, but never under an open form or while something is being typed. */
+function adminRedraw(){
+  if(!S.user || !$('#main')) return;
+  badge(); if(!sheetEl.hidden || (document.activeElement && document.activeElement.matches('#app input,#app textarea,#app select'))) return;
+  if(['today','clients','cal','control'].includes(S.tab) || S.person){ const y = scrollY; render(); scrollTo(0, y); }
+}
+async function refresh(){ try{ await Promise.all([loadContacts(), loadAdmin()]); }catch{} adminRedraw(); }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && S.user && adminAt && Date.now() - adminAt > 60000){ adminAt = Date.now(); refresh(); } });
+function needsYou(){
+  const t = dayOf(Date.now()), open = S.forms.filter(x => x.status === 'new'), formed = new Set(open.map(x => x.contact_id));
+  return {forms: open, fresh: S.contacts.filter(c => c.is_new && !formed.has(c.id)), due: S.contacts.filter(c => c.follow_up_on && c.follow_up_on <= t && !c.is_new && !formed.has(c.id)).sort((a, b) => a.follow_up_on.localeCompare(b.follow_up_on)),
+    dates: S.dates.filter(e => dayOf(e.starts_at) === t)};
+}
+function badge(){ const el = $('#nbadge'); if(!el) return; const n = needsYou(), k = n.forms.length + n.fresh.length + n.due.length; el.hidden = !k; el.textContent = k > 99 ? '99+' : k; if(navigator.setAppBadge) (k ? navigator.setAppBadge(k) : navigator.clearAppBadge()).catch(() => {}); }
+const li = (t, m, end = '', o = {}) => `<div class="li">${o.pre || ''}${o.act ? `<button class="grow" data-act="${o.act}" data-id="${esc(o.id || '')}">` : '<div class="grow">'}<div class="t"><b class="ell">${esc(t)}</b>${o.tag || ''}</div><div class="m${o.full ? ' full' : ''}">${esc(m)}</div>${o.act ? '</button>' : '</div>'}${end}</div>`;
+const lvTag = c => { const l = c && levelOf(c); return l ? `<span class="st ${l[0]}">${l[1]}</span>` : ''; };
+const reach = c => c.phone ? `<a class="ico" href="${esc(href('call', c.phone))}" aria-label="Call ${esc(c.full_name)}">${svg('call', 18)}</a><a class="ico" href="${esc(href('text', c.phone))}" aria-label="Text ${esc(c.full_name)}">${svg('text', 18)}</a>` : c.email ? `<a class="ico" href="${esc(href('email', c.email))}" aria-label="Email ${esc(c.full_name)}">${svg('email', 18)}</a>` : '';
+const srcLine = c => c.source === 'exchange' ? 'Sent info from your card' : c.source === 'import' ? 'New from BoldTrail' : 'Added by you';
+const EV = {showing:'Showing', inspection:'Inspection', closing:'Closing', event:'Event'};
+const portOf = id => S.ports.find(p => p.id === id);
+const evLine = e => [clock(e.starts_at), EV[e.kind], e.client_id ? (portOf(e.client_id) || {}).name : 'Every invited client', e.place].filter(Boolean).join(' · ');
+
+/* ---------------- Today ---------------- */
+const AF = [['all','All'], ['lead','Leads'], ['form','Forms'], ['client','Clients'], ['count','Visits']];
+function tabToday(){
+  const n = needsYou(), cap = 5, more = (k, f) => k > cap ? `<button class="btn sm" data-act="crmto" data-crm="${f}">See all ${k.toLocaleString()}</button>` : '';
+  const rows = n.dates.map(e => li(e.title, evLine(e), '', {act:'tab2', id:'cal'})).concat(
+    n.forms.slice(0, cap).map(x => li((S.contacts.find(c => c.id === x.contact_id) || {}).full_name || x.name, FORMS[x.kind] + (x.data && x.data.Areas ? ': ' + x.data.Areas : x.data && x.data.Score ? ', score ' + x.data.Score : ''), '<button class="btn sm pri" data-act="crmto" data-crm="forms">Review</button>')), more(n.forms.length, 'forms'),
+    n.fresh.slice(0, cap).map(c => li(c.full_name, srcLine(c) + ', ' + ago(c.created_at), reach(c), {act:'open', id:c.id, tag:lvTag(c)})), more(n.fresh.length, 'follow'),
+    n.due.slice(0, cap).map(c => li(c.full_name, 'Follow up ' + (c.follow_up_on < dayOf(Date.now()) ? 'was due ' + fmtDate(c.follow_up_on) : 'today'), reach(c) + `<button class="btn sm" data-act="fdone" data-id="${c.id}">Done</button>`, {act:'open', id:c.id, tag:lvTag(c)})), more(n.due.length, 'follow'));
+  main().innerHTML = `<div class="sec"><h2>Needs you</h2><div>${rows.filter(Boolean).join('') || '<p class="mute" style="margin:6px 0">All caught up.</p>'}</div></div>
+    <div class="sec" style="border:0"><h2>Activity</h2><div class="chips">${AF.map(a => `<button class="chip ${S.af === a[0] ? 'on' : ''}" data-act="af" data-k="${a[0]}">${a[1]}</button>`).join('')}</div><div id="alist"></div></div>`;
+  drawActivity();
+}
+function drawActivity(){
+  const el = $('#alist'); if(!el) return; const today = dayOf(Date.now()), v = (S.site.find(d => d.day === today) || {}).visits || 0;
+  const plural = (n, w) => n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's');
+  const counts = (S.boss ? li('Website', plural(v, 'visit') + ' today', '', {act:'crmto2', id:'insights'}) : '') + li('Your cards', plural(S.cviews, 'view') + ' today', '', {act:'crmto2', id:'insights'});
+  const list = S.af === 'count' ? [] : S.act.filter(a => S.af === 'all' || a.kind === S.af || (S.af === 'lead' && a.kind === 'level')).slice(0, 60);
+  el.innerHTML = (S.af === 'all' || S.af === 'count' ? counts : '') + list.map(a => { const c = S.contacts.find(x => x.id === a.contact_id); return li(c ? c.full_name : a.title, a.body, `<span class="at">${esc(ago(a.at))}</span>`, {act: c ? 'open' : a.client_id ? 'tab2' : '', id: c ? c.id : 'clients', tag:lvTag(c)}); }).join('')
+    + (S.af !== 'count' && !list.length ? '<p class="mute" style="margin:8px 0">Nothing yet. New leads, forms and client visits land here.</p>' : '');
+}
+
+/* ---------------- one person ---------------- */
+function personPage(c){
+  const has = t => (c.tags || []).includes(t), p = S.ports.find(x => x.contact_id === c.id), t = dayOf(Date.now());
+  const plus = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const go = (k, v, l) => v ? `<a class="btn" href="${esc(href(k, v))}">${svg(k)}${l}</a>` : `<button class="btn" disabled>${svg(k)}${l}</button>`;
+  main().innerHTML = `<div class="sec"><div class="mute small">${esc([stageName(c.stage), srcLine(c), c.phone, c.email].filter(Boolean).join(' · '))}${btTag(c.id)}</div>
+      <div class="four">${go('call', c.phone, 'Call')}${go('text', c.phone, 'Text')}${go('email', c.email, 'Email')}<button class="btn" data-act="notefocus">${svg('note')}Note</button></div></div>
+    <div class="sec"><h2>Lead level</h2><div class="chips">${LEVELS.map(l => `<button class="chip big ${has(l[0]) ? 'on' : ''}" aria-pressed="${has(l[0])}" data-act="setlevel" data-k="${l[0]}">${l[1]}</button>`).join('')}</div>
+      <h2>Campaigns</h2><div class="chips">${CAMPAIGNS.map(l => `<button class="chip big ${has(l[0]) ? 'on' : ''}" aria-pressed="${has(l[0])}" data-act="setcamp" data-k="${l[0]}">${l[1]}</button>`).join('')}</div>
+      <span class="mute small">${c.email ? 'Turning one on emails this person once that campaign is set up in BoldTrail, so it asks for a second tap.' : 'No email on file, so campaign emails cannot reach this person.'}</span></div>
+    <div class="sec"><h2>Follow up</h2><div class="row wrap"><input type="date" id="pfu" value="${esc(c.follow_up_on || '')}" aria-label="Follow up on" style="width:auto">${[['Tomorrow',1],['3 days',3],['1 week',7]].map(x => `<button class="btn sm" data-act="setfu" data-d="${plus(x[1])}">${x[0]}</button>`).join('')}${c.follow_up_on ? '<button class="btn sm" data-act="setfu" data-d="">Clear</button>' : ''}</div>
+      ${S.boss ? li('Client portal', p ? (p.active ? (p.level === 'invited' ? 'Invited' : 'Monthly report only') : 'Shut off') + (p.last_seen_at ? ', last opened ' + ago(p.last_seen_at) : ', has not opened it') : 'No access yet', `<a class="btn sm ${p ? '' : 'pri'}" href="portal.html?contact=${esc(c.id)}">${p ? 'Open' : 'Invite'}</a>`) : ''}</div>
+    <div class="sec" style="border:0"><h2>History</h2><form class="row" id="pnf"><input type="text" id="pnote" class="grow" maxlength="1000" placeholder="Add a note (call, showing, next step)" aria-label="Note"><button class="btn sm">Add</button></form>
+      ${c.note ? `<div class="small"><span class="mute">About</span> ${esc(c.note)}</div>` : ''}${Object.entries(c.answers || {}).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}
+      <div id="phist"><span class="mute small">Loading…</span></div></div>`;
+  $('#pfu').onchange = e => { if(!e.target.value || e.target.value > '2000') savePerson(c, {follow_up_on: e.target.value || null}, 'Follow-up saved'); };
+  $('#pnf').onsubmit = async e => {
+    e.preventDefault(); const b = $('#pnote'), v = b.value.trim(), go = e.target.querySelector('button'); if(!v || go.disabled) return; go.disabled = true;
+    const x = await sb.from('card_notes').insert({contact_id:c.id, owner_id:S.user.id, body:v}); go.disabled = false; if(x.error) return toast(x.error.message);
+    b.value = ''; b.blur(); personHistory(c); btSync(false, true);
+  };
+  personHistory(c);
+  if(c.is_new){ c.is_new = false; badge(); sb.from('card_contacts').update({is_new:false}).eq('id', c.id).then(() => {}); }
+}
+async function personHistory(c){
+  const [n, a] = await Promise.all([sb.from('card_notes').select('*').eq('contact_id', c.id).order('created_at', {ascending:false}), sb.from('card_activity').select('*').eq('contact_id', c.id).order('at', {ascending:false}).limit(100)]);
+  const el = $('#phist'); if(!el || S.person !== c.id) return;
+  if(n.error){ el.innerHTML = `<span class="err">${esc(n.error.message)}</span>`; return; }
+  const all = n.data.map(x => ({at:x.created_at, t:'Note', m:x.body})).concat((a.data || []).map(x => ({at:x.at, t:x.body, m:''}))).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+  el.innerHTML = all.map(x => `<div class="li"><div class="grow">${x.m ? `<div class="m full" style="color:var(--text);white-space:pre-line">${esc(x.m)}</div>` : `<div class="m full">${esc(x.t)}</div>`}</div><span class="at">${esc(ago(x.at))}</span></div>`).join('') || `<p class="mute small" style="margin:6px 0">Nothing yet. ${c.source === 'import' ? 'Came from BoldTrail ' : 'Added '}${esc(fmtDate(c.met_at))}.</p>`;
+}
+async function savePerson(c, patch, msg){
+  const x = await sb.from('card_contacts').update(patch).eq('id', c.id).select().single(); if(x.error){ toast(x.error.message); return render(); }
+  const now = S.contacts.find(k => k.id === c.id); if(now) Object.assign(now, x.data); toast(msg); render(); if('tags' in patch) btSync(false, true); else loadAdmin().then(badge);
+}
+
+/* ---------------- Clients ---------------- */
+function tabClients(){
+  if(!S.boss){ main().innerHTML = '<p class="sec mute">The client portal belongs to the site owner.</p>'; return; }
+  const next = S.dates.slice(0, 5);
+  main().innerHTML = `<div class="sec"><h2>Coming up</h2><div>${next.map(e => dateRow(e)).join('') || '<p class="mute" style="margin:6px 0">No dates coming up.</p>'}</div>${S.dates.length > 5 ? '<button class="btn sm" data-act="tab" data-tab="cal">See the calendar</button>' : ''}</div>
+    <div class="sec"><h2>Portal access</h2><div>${S.ports.map(p => li(p.name, p.last_seen_at ? 'Last opened ' + ago(p.last_seen_at) : 'Has not opened it yet', `<a class="btn sm" href="portal.html${p.contact_id ? '?contact=' + esc(p.contact_id) : ''}">Open</a>`,
+        {act: p.contact_id && S.contacts.some(c => c.id === p.contact_id) ? 'open' : '', id:p.contact_id, tag:`<span class="st ${!p.active ? 'past' : p.level === 'invited' ? 'closed' : 'network'}">${!p.active ? 'Off' : p.level === 'invited' ? 'Invited' : 'Report only'}</span>`})).join('') || '<p class="mute" style="margin:6px 0">No clients have a login yet. Tap Add client to give one access.</p>'}</div></div>
+    <div class="sec" style="border:0"><h2>For every client</h2>${li('Resources and monthly reports', 'Files, links and area reports', '<a class="btn sm" href="portal.html">Manage</a>')}</div>`;
+}
+function dateRow(e, del){ const d = new Date(e.starts_at), f = o => d.toLocaleDateString('en-US', {timeZone: TZ, ...o}); return li(e.title, evLine(e), del ? `<button class="x" data-act="deldate" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.title)}">×</button>` : '', {pre:`<div class="day">${f({weekday:'short'})}<b>${f({day:'numeric'})}</b></div>`, full:true}); }
+
+/* ---------------- Calendar: portal dates and follow-ups in one list ---------------- */
+function tabCal(){
+  const by = {}, put = (d, h) => (by[d] = by[d] || []).push(h), t = dayOf(Date.now());
+  S.dates.forEach(e => put(dayOf(e.starts_at), dateRow(e, true)));
+  S.contacts.filter(c => c.follow_up_on).sort((a, b) => a.full_name.localeCompare(b.full_name)).forEach(c => put(c.follow_up_on < t ? t : c.follow_up_on, li(c.full_name, c.follow_up_on < t ? 'Follow-up was due ' + fmtDate(c.follow_up_on) : 'Follow up', reach(c) + `<button class="btn sm" data-act="fdone" data-id="${c.id}">Done</button>`, {act:'open', id:c.id, tag:lvTag(c)})));
+  const days = Object.keys(by).sort();
+  main().innerHTML = days.map(d => `<div class="sec"><h2>${d === t ? 'Today' : new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone:'UTC', weekday:'long', month:'long', day:'numeric'})}</h2><div>${by[d].join('')}</div></div>`).join('') || '<p class="sec mute">Nothing on the calendar. Add a date, or set a follow-up on a person.</p>';
+}
+function dateSheet(){
+  openSheet(`<div class="row"><h2 class="grow">Add a date</h2><button class="btn sm" id="dclose">Close</button></div><form id="df" class="col">
+    <label class="f">Who sees it<select name="client" required><option value="">Pick a client</option>${S.ports.filter(p => p.active && p.level === 'invited').map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="all">Every invited client</option></select></label>
+    <div class="two"><label class="f">Type<select name="kind">${Object.entries(EV).map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></label><label class="f">When<input type="datetime-local" name="at" required style="width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 8px"></label></div>
+    <label class="f">Title<input type="text" name="title" maxlength="160" required></label><label class="f">Place<input type="text" name="place" maxlength="200"></label>
+    <span class="mute small">This shows on the client's own calendar. For a private reminder, use Follow up on the person instead.</span><div class="err" id="derr" role="alert"></div><button class="btn pri">Save</button></form>`);
+  $('#dclose').onclick = closeSheet;
+  $('#df').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target), b = e.target.querySelector('.pri'), cl = f.get('client'); b.disabled = true;
+    const x = await sb.from('port_events').insert({owner_id:S.user.id, client_id: cl === 'all' ? null : cl, kind:f.get('kind'), title:String(f.get('title')).trim(), starts_at:central(f.get('at')), place:String(f.get('place')).trim()});
+    if(x.error){ b.disabled = false; $('#derr').textContent = x.error.message; return; }
+    closeSheet(); toast('Date added'); await loadAdmin(); render(); };
+}
+
+/* ---------------- Control ---------------- */
+const swc = () => { try{ return navigator.serviceWorker || null; }catch{ return null; } }; // some private modes refuse even to be asked
+const canPush = () => !!swc() && 'PushManager' in window && 'Notification' in window;
+const pushSub = async () => { if(!canPush()) return null; const g = await navigator.serviceWorker.getRegistration('/'); return g ? g.pushManager.getSubscription() : null; };
+const sw = (k, on, label) => `<input type="checkbox" class="sw" role="switch" data-sw="${k}" ${on ? 'checked' : ''} aria-label="${label}">`;
+function tabControl(){
+  const a = S.alerts || {}, re = S.cards.find(c => c.type === 'Real estate'), t = S.bt && S.bt.last_run;
+  const link = (n, m, act, id) => li(n, m, `<button class="btn sm" data-act="${act}" data-tab="${id}" data-crm="${id}" aria-label="Open ${esc(n)}">Open</button>`);
+  main().innerHTML = `${S.boss && S.alerts ? `<div class="sec"><h2>Alerts</h2><div>${li('Alerts on this phone', 'Checking…', sw('phone', false, 'Alerts on this phone'), {full:true}).replace('class="m full"', 'class="m full" id="pushline"')}
+      ${li('New lead or form', 'Right away', sw('leads', a.leads, 'New lead or form alerts'))}${li('Client opens the portal', 'Always shows in Activity either way', sw('clients', a.clients, 'Client portal alerts'))}${li('Morning list', 'Follow-ups and dates, 7 AM', sw('morning', a.morning, 'Morning list'))}</div></div>` : ''}
+    <div class="sec"><h2>Switches</h2><div>${S.bt ? li('BoldTrail sync', S.btBusy ? 'Syncing…' : S.bt.last_error || (t ? 'Last run ' + ago(t) + ', no errors' : 'Not synced yet'), `<button class="btn sm" data-act="btsync2" ${S.btBusy ? 'disabled' : ''}>Sync now</button>`) : ''}
+      ${S.boss && S.pset ? li('Homes in the client portal', S.pset.listings_on ? 'On' : 'Off until the MLS says yes', sw('homes', S.pset.listings_on, 'Homes in the client portal')) : ''}
+      ${re ? li(re.name + ' card', re.published ? 'Live' : 'Hidden from visitors', sw('card', re.published, re.name + ' card live')) : ''}</div></div>
+    <div class="sec"><h2>Manage</h2><div>${link('My cards', 'Info, design, share, QR', 'tab', 'home')}${link('Forms', 'Links to send, and answers', 'crmto', 'forms')}${link('Numbers', 'Visits, card views, leads by stage and source', 'crmto', 'insights')}${S.boss ? li('Client portal', 'Logins, resources, monthly reports', '<a class="btn sm" href="portal.html">Open</a>') : ''}</div></div>
+    <div class="sec" style="border:0"><span class="mute small">${esc(S.user.email)} · build ${BUILD}</span><div class="row wrap"><button class="btn sm" data-act="chpw">Password</button><button class="btn sm" data-act="out">Sign out</button></div></div>`;
+  paintPush();
+}
+async function paintPush(){
+  const el = $('#pushline'); if(!el) return; const box = $('[data-sw=phone]'), ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
+  let on = false; try{ on = !!(await pushSub()) && Notification.permission === 'granted'; }catch{}
+  if(!el.isConnected) return; box.checked = on; box.disabled = !canPush();
+  el.textContent = on ? 'On. Your choices below decide what buzzes.' : ios ? 'Add this app to your Home Screen first, then open it from there.' : !canPush() ? 'This browser cannot show alerts.' : Notification.permission === 'denied' ? 'Blocked. Allow notifications for this app in your phone settings.' : 'Off on this phone';
+}
+async function setPush(on){
+  if(!on){ const s = await pushSub(); if(s){ need(await sb.from('card_push_devices').delete().eq('endpoint', s.endpoint)); await s.unsubscribe(); } return 'Alerts are off on this phone'; }
+  if(await Notification.requestPermission() !== 'granted') throw new Error('Your phone did not allow notifications.');
+  await navigator.serviceWorker.register('/sw.js'); const g = await navigator.serviceWorker.ready;
+  const k = await (await fetch(`${SUPABASE_URL}/functions/v1/card-push`, {method:'POST', headers:{'Content-Type':'application/json', apikey:SUPABASE_KEY}, body:'{"op":"key"}'})).json(); if(!k.key) throw new Error('Alerts are not set up yet.');
+  const raw = Uint8Array.from(atob(k.key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const s = (await g.pushManager.getSubscription()) || await g.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:raw}), j = s.toJSON();
+  const x = await sb.from('card_push_devices').upsert({owner_id:S.user.id, endpoint:s.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth}, {onConflict:'endpoint'});
+  if(x.error){ await s.unsubscribe(); throw x.error; }
+  return 'Alerts are on for this phone';
+}
+async function flip(t){
+  const k = t.dataset.sw, on = t.checked; t.disabled = true;
+  try{
+    if(k === 'phone') toast(await setPush(on));
+    else if(k === 'homes'){
+      if(on && !t.dataset.sure){ t.checked = false; t.dataset.sure = '1'; toast('Only once the MLS approves. Tap again to turn on.'); setTimeout(() => delete t.dataset.sure, 4000); return; }
+      need(await sb.from('port_settings').update({listings_on:on}).eq('owner_id', S.user.id)); S.pset.listings_on = on; toast(on ? 'Homes are on in the portal' : 'Homes are off in the portal');
+    } else if(k === 'card'){
+      const c = S.cards.find(x => x.type === 'Real estate'), x = need(await sb.from('card_profiles').update({published:on}).eq('id', c.id).select().single()); Object.assign(c, x); if(D && D.id === c.id) D.published = on; toast(on ? 'Card is live' : 'Card is hidden');
+    } else { need(await sb.from('card_alerts').update({[k]:on}).eq('owner_id', S.user.id)); S.alerts[k] = on; toast('Saved'); }
+    if(k !== 'phone' && S.tab === 'control') tabControl();
+  }catch(e){ t.checked = !on; toast(e.message || 'Could not save'); }
+  finally{ t.disabled = false; if(k === 'phone') paintPush(); }
+}
+/* Where an alert or the phone's back button lands. */
+function goTo(go, quiet){
+  if(!go) return; go = String(go);
+  if(go === 'forms'){ S.tab = 'crm'; S.crm = 'forms'; S.person = null; } else if(NAV.some(t => t[0] === go)){ S.tab = go; S.person = null; }
+  else if(S.contacts.some(c => c.id === go)){ S.tab = 'crm'; S.person = go; } else S.tab = 'today';
+  if(location.search) history.replaceState(null, '', location.pathname); if(!quiet) render();
+}
+const mark = () => history.pushState({tab:S.tab, person:S.person, crm:S.crm}, '');
+addEventListener('popstate', e => { if(!S.user || !$('#main')) return; if(!sheetEl.hidden) closeSheet(); const s = e.state || {tab:'today'}; if(!s.tab) return; S.tab = s.tab; S.person = s.person || null; S.crm = s.crm || S.crm; if(S.tab === 'home') S.cur = primary().id; draftCard(); render(); });
+if(swc()) swc().addEventListener('message', e => { if(e.data && e.data.go && S.user && sheetEl.hidden) refresh().then(() => { goTo(e.data.go); }); });
+
 /* Home: the account's primary card, exactly as visitors see it (saved version, buttons inert). */
 function primary(){ return S.cards.find(c => c.id === (S.people && S.people.primary_card_id)) || S.cards[0]; }
 function cardData(c){
@@ -751,7 +982,7 @@ function cardData(c){
     location:c.location, footer_line:c.footer_line, skills:c.skills, photo_path:c.photo_path, banner_path:c.banner_path, logo_path:c.logo_path, accent:c.accent, design:c.design, request_mode:c.request_mode,
     questions:(c.questions || []).filter(q => q.on), items:S.items.filter(x => show[x.id] && (show[x.id].card || show[x.id].vcf)).map(x => ({...x, card:!!show[x.id].card, vcf:!!show[x.id].vcf}))};
 }
-function tabHome(){ main().innerHTML = `<div class="pvhome">${cardHTML(cardData(primary()), {preview:true})}</div>`; }
+function tabHome(){ $('#main').innerHTML = `<div class="pvhome">${cardHTML(cardData(primary()), {preview:true})}</div>`; }
 function tabInfo(){
   main().innerHTML = `
     <div class="sec"><h2>Identity</h2>
@@ -802,7 +1033,7 @@ function tabCards(){
         <div class="cbtn"><button class="x star ${c.id === primary().id ? 'on' : ''}" data-act="primary" data-id="${c.id}" aria-label="Make this the primary card" aria-pressed="${c.id === primary().id}">★</button><button class="x" data-act="delcard" data-id="${c.id}" aria-label="Delete card">×</button></div>
         <div class="mute small ell">${c.type === c.name ? '' : esc(c.type) + ' · '}${n} contact${n === 1 ? '' : 's'} · ?u=${esc(c.slug)}</div>
         <div class="cbtn"><button class="btn sm" data-act="editcard" data-id="${c.id}">Edit</button><button class="btn sm" data-act="sharecard" data-id="${c.id}">Share</button><button class="btn sm" data-act="copycard" data-id="${c.id}">Copy</button></div></div>`; }).join('')}
-      <span class="mute small">${S.cards.length} of 12 cards. The starred card is your primary: it opens on Home. A type sets the starting color and questions.</span></div>`;
+      <span class="mute small">${S.cards.length} of 12 cards. The starred card is your primary: it shows under My card. A type sets the starting color and questions.</span></div>`;
 }
 function tabSetup(){
   const types = Object.keys(TYPES); if(D.type && !types.includes(D.type)) types.unshift(D.type);
@@ -966,7 +1197,7 @@ async function contactSheet(id){
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
     const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
-    try{ await loadContacts(); }catch{} closeSheet(); toast('Saved'); render(); btSync(false, true);
+    try{ await loadContacts(); }catch{} closeSheet(); toast('Saved'); render(); loadAdmin().then(adminRedraw); btSync(false, true);
   };
   if(isNew) return;
   let armed = false;
@@ -981,7 +1212,7 @@ async function contactSheet(id){
   };
   $('#nadd').onclick = async () => { const b = $('#nbody'), v = b.value.trim(); if(!v) return; const r = await sb.from('card_notes').insert({contact_id:id, owner_id:S.user.id, body:v}); if(r.error) return toast(r.error.message); b.value = ''; drawNotes(); btSync(false, true); };
   drawNotes();
-  if(c.is_new){ c.is_new = false; sb.from('card_contacts').update({is_new:false}).eq('id', id).then(() => {}); }
+  if(c.is_new){ c.is_new = false; badge(); sb.from('card_contacts').update({is_new:false}).eq('id', id).then(() => {}); }
 }
 
 /* ---------------- tab: follow-ups ---------------- */
@@ -1043,6 +1274,7 @@ async function tabInsights(){
   const kv = (k, v, max) => `<div class="kv"><span class="k">${esc(k)}</span><div class="grow"><div class="bar" style="width:${Math.round(100 * v / max)}%;${v ? '' : 'opacity:.25'}"></div></div><span class="v">${v}</span></div>`;
   el.innerHTML = `
     <div class="stats">${[['view','Views'],['save','Saves'],['exchange','Info sent'],['tap','Link taps']].map(k => `<div class="stat"><b>${tot[k[0]] || 0}</b><span>${k[1]}</span></div>`).join('')}</div>
+    ${S.boss ? `<h2>Website visits</h2>${(ds => ds.length ? ds.map(x => kv(fmtDate(x.day), x.visits, Math.max(1, ...ds.map(y => y.visits)))).join('') : '<span class="mute small">None counted yet.</span>')(S.site.filter(x => Date.now() - Date.parse(x.day) < S.days * 864e5))}` : ''}
     <h2>Taps by item</h2>${S.items.length ? S.items.map(l => kv(l.label || l.grp, lk[l.id] || 0, maxL)).join('') : '<span class="mute small">Nothing on My info yet.</span>'}
     <h2>Contacts by card</h2>${byCard.map(s => kv(s[0], s[1], maxC)).join('')}
     <h2>By day (views)</h2>${days.length ? days.map(k => kv(fmtDate(k), byDay[k].view || 0, maxV)).join('') : '<span class="mute small">No activity in this period.</span>'}
@@ -1056,8 +1288,26 @@ function twoTap(b, label, fn){
   const old = b.textContent; b.dataset.armed = '1'; b.textContent = label;
   setTimeout(() => { if(b.isConnected && b.dataset.armed){ delete b.dataset.armed; b.textContent = old; } }, 3500);
 }
+/* Levels and campaigns can email the person, so turning one on takes two taps. Turning one off takes one. */
+function tagTap(b, level){
+  const c = S.contacts.find(x => x.id === S.person), k = b.dataset.k, on = (c.tags || []).includes(k), names = level ? LEVELS : CAMPAIGNS, name = names.find(l => l[0] === k)[1];
+  const run = () => savePerson(c, {tags:(c.tags || []).filter(t => t !== k && !(level && LEVELS.some(l => l[0] === t))).concat(on ? [] : [k])}, on ? name + ' off' : name + ' on');
+  if(on || !c.email) run(); else twoTap(b, name + '? Tap again', run);
+}
 const ACT = {
-  tab(b){ S.tab = b.dataset.tab; if(S.tab === 'home'){ S.cur = primary().id; draftCard(); } window.scrollTo(0, 0); render(); },
+  tab(b){ S.tab = b.dataset.tab; S.person = null; if(S.tab === 'crm') S.crm = 'contacts'; if(S.tab === 'home'){ S.cur = primary().id; draftCard(); } mark(); window.scrollTo(0, 0); render(); },
+  tab2(b){ ACT.tab({dataset:{tab:b.dataset.id}}); },
+  crmto(b){ S.tab = 'crm'; S.person = null; S.crm = b.dataset.crm; mark(); window.scrollTo(0, 0); render(); },
+  crmto2(b){ ACT.crmto({dataset:{crm:b.dataset.id}}); },
+  back(){ if(history.state && history.state.person) history.back(); else { S.person = null; render(); } },
+  editperson(){ contactSheet(S.person); },
+  notefocus(){ $('#pnote').focus(); $('#pnote').scrollIntoView({block:'center'}); },
+  af(b){ S.af = b.dataset.k; tabToday(); },
+  setlevel(b){ tagTap(b, true); }, setcamp(b){ tagTap(b, false); },
+  setfu(b){ savePerson(S.contacts.find(c => c.id === S.person), {follow_up_on: b.dataset.d || null}, b.dataset.d ? 'Follow-up saved' : 'Follow-up cleared'); },
+  adddate(){ dateSheet(); },
+  deldate(b){ twoTap(b, 'Sure?', async () => { const r = await sb.from('port_events').delete().eq('id', b.dataset.id); if(r.error) return toast(r.error.message); S.dates = S.dates.filter(e => e.id !== b.dataset.id); toast('Date deleted'); render(); }); },
+  btsync2(b){ b.disabled = true; b.textContent = 'Syncing…'; btSync(true); },
   async primary(b){
     const r = await sb.from('card_people').upsert({owner_id:S.user.id, primary_card_id:b.dataset.id}); if(r.error) return toast(r.error.message);
     S.people.primary_card_id = b.dataset.id; toast('Primary card set'); tabCards();
@@ -1065,7 +1315,7 @@ const ACT = {
   crm(b){ S.crm = b.dataset.crm; tabCrm(); },
   stage(b){ S.stage = b.dataset.stage; tabContacts(); },
   days(b){ S.days = +b.dataset.days; tabInsights(); },
-  open(b, e){ if(e.target.closest('a')) return; contactSheet(b.dataset.id); },
+  open(b, e){ if(e.target.closest('a')) return; S.tab = 'crm'; S.person = b.dataset.id; mark(); window.scrollTo(0, 0); render(); },
   addcontact(){ contactSheet(null); },
   async formlink(b){ try{ await navigator.clipboard.writeText(formUrl(b.dataset.k)); toast('Link copied'); }catch{ toast('Copy failed. Open the form and copy its address.'); } },
   formdone(b){ formSave(b, x => formSet(x, {status:'done'}), 'Done'); },
@@ -1081,7 +1331,7 @@ const ACT = {
     await formSet(x, {contact_id:c.id, status:'done'});
   }, 'Contact added'); },
   btsync(){ btSync(true); },
-  async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; tabFollow(); },
+  async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; toast('Done'); badge(); if(S.tab === 'today') tabToday(); else if(S.tab === 'cal') tabCal(); else tabFollow(); },
   additem(b){ const g = b.dataset.grp, used = I.items.filter(x => x.grp === g).map(x => x.label), l = g === 'link' ? 'Website' : (LABELS[g].find(o => !used.includes(o)) || LABELS[g][0]);
     I.items.push({id:crypto.randomUUID(), grp:g, kind:g === 'link' ? 'website' : '', label:l, value:''}); drawItems(); },
   delitem(b){ I.items.splice(+b.closest('.irow').dataset.i, 1); drawItems(); },
@@ -1091,7 +1341,7 @@ const ACT = {
   wallet(b){ if(!D.published) return toast('Turn this card Live first'); addToWallet(D.slug, b); },
   shareqr(){ shareSheet('qr'); }, sharenfc(){ shareSheet('nfc'); }, sharesig(){ shareSheet('sig'); },
   newcard(){ if(S.cards.length >= 12) return toast('Card limit reached (12)'); newCardSheet(); },
-  editcard(b){ S.cur = b.dataset.id; draftCard(); S.tab = 'setup'; window.scrollTo(0, 0); render(); },
+  editcard(b){ S.cur = b.dataset.id; draftCard(); S.tab = 'setup'; mark(); window.scrollTo(0, 0); render(); },
   async sharecard(b){
     const c = S.cards.find(x => x.id === b.dataset.id); if(!c) return;
     if(!c.published) return toast('Publish this card on Setup first');
@@ -1125,7 +1375,7 @@ const ACT = {
   outall(b){ twoTap(b, 'Tap again: signs out every device', () => sb.auth.signOut({scope:'global'}).then(() => { S.user = null; authScreen(); })); }
 };
 app.addEventListener('click', e => { if(e.target.closest('.pvhome a, .pvhome button')){ e.preventDefault(); return; } const b = e.target.closest('[data-act]'); if(b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e); });
-app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.crow')) contactSheet(e.target.dataset.id); });
+app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.crow')) ACT.open(e.target, e); });
 app.addEventListener('input', e => {
   const t = e.target, val = t.type === 'checkbox' ? t.checked : t.value;
   if(t.dataset.f && D){ D[t.dataset.f] = val; if(t.dataset.f === 'published') setPublished(t); }
@@ -1137,7 +1387,8 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
-  if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
+  if(t.dataset.sw) flip(t);
+  else if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
   else if(t.dataset.f === 'accent' && S.tab === 'design') tabDesign();
 });
 
