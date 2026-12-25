@@ -1203,7 +1203,7 @@ async function loadCrm(){
     soft(sb.rpc('card_send_stats')), soft(sb.from('card_camp_settings').select('*').eq('owner_id', uid).maybeSingle()), all(() => sb.from('card_optouts').select('email').eq('owner_id', uid).order('email')),
     all(() => sb.from('card_send_people').select('send_id,email').eq('owner_id', uid).eq('state', 'waiting').order('id')), soft(sb.from('card_deals').select('*').eq('owner_id', uid).order('created_at')),
     soft(sb.from('card_notes').select('contact_id,created_at').eq('owner_id', uid).like('body', 'Call: %').order('created_at', {ascending:false}).limit(1000)),
-    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city').eq('owner_id', uid).order('contact_id')) : null]);
+    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null]);
   if(!S.user) return;
   C.ok = !!(camps && set);
   if(camps) C.camps = camps; if(sends) C.sends = sends; if(set) C.set = set; if(deals) C.deals = deals;
@@ -1217,6 +1217,7 @@ const realMail = c => { const m = String(c.email || '').trim().toLowerCase(); re
 const isAgent = c => (S.btl[c.id] || {}).st === '7'; // the Lee County agent list sits in BoldTrail as Prospect
 const tidy = s => String(s).trim().toLowerCase().replace(/(^|[\s-])[a-z]/g, m => m.toUpperCase());
 const areasOf = c => [...new Set([(C.mail[c.id] || {}).city || ''].concat(...S.forms.filter(x => x.contact_id === c.id && x.data && x.data.Areas).map(x => String(x.data.Areas).split(','))).filter(s => s.trim()).map(tidy))];
+const srcOf = c => [String((C.mail[c.id] || {}).src || '').trim()].filter(Boolean);
 const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's');
 const pplN = n => plural(n, 'person', 'people');
 const campById = id => C.camps.find(c => c.id === id);
@@ -1229,9 +1230,9 @@ function whyNot(c, camp){
 }
 function picked(){
   if(W.mode === 'list') return S.contacts.filter(c => W.ids.has(c.id)); if(W.mode === 'one') return S.contacts.filter(c => c.id === W.one); if(W.mode === 'hand') return S.contacts.filter(c => W.pick.has(c.id));
-  if(!W.every && ![W.lv, W.st, W.tag, W.area].some(s => s.size)) return [];
+  if(!W.every && ![W.lv, W.st, W.tag, W.src, W.area].some(s => s.size)) return [];
   const has = (s, list) => !s.size || list.some(v => s.has(v));
-  return S.contacts.filter(c => has(W.lv, c.tags || []) && has(W.st, [c.stage]) && has(W.tag, c.tags || []) && (!W.area.size || has(W.area, areasOf(c))));
+  return S.contacts.filter(c => has(W.lv, c.tags || []) && has(W.st, [c.stage]) && has(W.tag, c.tags || []) && (!W.src.size || has(W.src, srcOf(c))) && (!W.area.size || has(W.area, areasOf(c))));
 }
 function sift(){
   const r = {go:[], out:{}}, seen = new Set(), put = (k, c) => (r.out[k] = r.out[k] || []).push(c);
@@ -1241,7 +1242,7 @@ function sift(){
   });
   r.go.sort((a, b) => a.full_name.localeCompare(b.full_name)); r.skipped = Object.values(r.out).reduce((n, x) => n + x.length, 0); return r;
 }
-const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, W.area].some(s => s.size) ? 'Everyone' : [...[...W.lv].map(k => LEVELS.find(l => l[0] === k)[1]), ...[...W.st].map(stageName), ...W.tag, ...W.area].join(', ');
+const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, W.src, W.area].some(s => s.size) ? 'Everyone' : [...[...W.lv].map(k => LEVELS.find(l => l[0] === k)[1]), ...[...W.st].map(stageName), ...W.tag, ...W.src, ...W.area].join(', ');
 const steps3 = n => `<div class="steps">${['Who', 'What', 'Check'].map((t, i) => `<span class="${i === n ? 'on' : i < n ? 'ok' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}</span>`).join('')}</div>`;
 const mailOpts = first => ({first, form: CARD_HOME + 'form.html?u=' + formSlug() + '&f=', address: C.set.address || '[Your mailing address goes here]', stop: CARD_HOME + 'stop.html'});
 const mailPv = (e, first = 'Jordan') => `<div class="inbox"><i>CT</i><div><b>Chris Turner</b><span>${esc(mailFill(e.s, first) || 'No subject yet')}</span></div></div><div class="mailpv" aria-label="Email preview">${mailHtml({...e, s:e.s || 'No subject yet', t:e.t || 'Your message shows here.'}, mailOpts(first))}</div>`;
@@ -1287,15 +1288,15 @@ function tabCamp(){
     ${C.set.address && !C.editAddr ? `<div class="sec" style="border:0">${li('Address on every email', C.set.address, '<button class="btn sm" data-act="caddr">Change</button>', {full:true})}</div>` : ''}`;
   wireAddr();
 }
-function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, more:false, ...o}; }
+function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), src:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, more:false, ...o}; }
 function useCamp(c){ newSend({camp:c.id}); (c.who || []).forEach(k => (LEVELKEY[k] ? W.lv : W.st).add(k)); }
 const chipSet = (k, list) => `<div class="chips">${list.map(v => `<button class="chip ${W[k].has(v[0]) ? 'on' : ''}" aria-pressed="${W[k].has(v[0])}" data-act="cchip" data-k="${k}" data-v="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>`;
 function countBy(fn){ const n = {}; S.contacts.forEach(c => fn(c).forEach(v => n[v] = (n[v] || 0) + 1)); return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]); }
 function viewWho(){
-  const r = sift(), tags = countBy(c => (c.tags || []).filter(t => !TJ.has(t))).slice(0, 20), areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
+  const r = sift(), tags = countBy(c => (c.tags || []).filter(t => !TJ.has(t))).slice(0, 20), srcs = W.mode === 'group' ? countBy(srcOf).slice(0, 16) : [], areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
   $('#main').innerHTML = steps3(0) + `<div class="sec" style="border:0"><div class="seg" style="margin:0">${[['group', 'Group'], ['hand', 'Pick people'], ['one', 'One person']].map(m => `<button class="${W.mode === m[0] ? 'on' : ''}" aria-pressed="${W.mode === m[0]}" style="min-height:40px" data-act="cmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div></div>`
     + (W.mode === 'group' ? `<div class="sec" style="border:0"><button class="chip ${W.every ? 'on' : ''}" aria-pressed="${W.every}" data-act="cevery" style="align-self:flex-start">Everyone</button><h2>Lead level</h2>${chipSet('lv', LEVELS)}<h2>Stage</h2>${chipSet('st', STAGES)}
-        ${tags.length ? `<h2>Tag</h2>${chipSet('tag', tags.map(t => [t, t]))}` : ''}<h2>Area</h2>${areas.length ? chipSet('area', show.map(a => [a, a])) + (areas.length > show.length ? `<button class="btn sm" data-act="cmore" style="align-self:flex-start">${areas.length - show.length} more areas</button>` : '') : '<span class="mute small">Areas show up here as BoldTrail hands them over.</span>'}
+        ${tags.length ? `<h2>Tag</h2>${chipSet('tag', tags.map(t => [t, t]))}` : ''}${srcs.length ? `<h2>Came from</h2>${chipSet('src', srcs.map(t => [t, t]))}` : ''}<h2>Area</h2>${areas.length ? chipSet('area', show.map(a => [a, a])) + (areas.length > show.length ? `<button class="btn sm" data-act="cmore" style="align-self:flex-start">${areas.length - show.length} more areas</button>` : '') : '<span class="mute small">Areas show up here as BoldTrail hands them over.</span>'}
         <label class="lbl" style="min-height:44px"><span class="grow">Include other agents</span><input type="checkbox" class="sw" role="switch" id="cagents" ${W.agents ? 'checked' : ''}></label></div>`
       : `<div class="sec" style="border:0"><input type="search" id="cq" placeholder="Search names" aria-label="Search names" value="${esc(S.q2 || '')}"><div id="cpl"></div></div>`)
     + `<div id="cfoot">${footBar(r, 'what', 'Next: pick the campaign')}</div>`;
