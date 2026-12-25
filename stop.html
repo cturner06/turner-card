@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2B2A">
+<meta name="robots" content="noindex">
+<title>Unsubscribe | With Turner</title>
+<link rel="icon" type="image/png" href="image/mail-house.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EAF0EC;color:#10231F;font:17px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#0E2B2A;color:#fff;font-weight:800;font-size:21px}header div,main{max-width:560px;margin:0 auto;padding:16px 20px}
+header img{vertical-align:-4px;margin-right:10px}main{padding-top:32px}
+h1{font-size:27px;line-height:1.15;margin:0 0 12px}p{margin:0 0 18px}
+button{min-height:50px;width:100%;border:0;border-radius:8px;background:#F2B04E;color:#10231F;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer}button:disabled{opacity:.6}button:focus-visible{outline:3px solid #14514A;outline-offset:2px}
+footer{max-width:560px;margin:0 auto;padding:32px 20px;font-size:13px;color:#45554F}a{color:#14514A}
+</style>
+</head>
+<body>
+<header><div><img src="image/mail-house.png" width="26" height="26" alt="">With Turner</div></header>
+<main id="m" aria-live="polite"><h1>Stop these emails?</h1><p>Tap the button and Chris Turner’s marketing emails stop coming to you.</p><button id="go">Unsubscribe</button><p id="err" role="alert" style="margin-top:14px"></p></main>
+<footer>Real estate brokerage services provided through eXp Realty, LLC. Equal Housing Opportunity.</footer>
+<script>
+'use strict';
+/* The unsubscribe link at the bottom of a campaign email. It takes a tap, because mail scanners open every link on their own. */
+const URL_ = 'https://uqkycimmzuooavqpkzho.supabase.co/rest/v1/rpc/card_optout', KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
+const k = new URLSearchParams(location.search).get('k') || '', m = document.getElementById('m');
+const say = (h, p) => { m.innerHTML = '<h1></h1><p></p>'; m.children[0].textContent = h; m.children[1].textContent = p; };
+if(k === 'test') say('This was a test email', 'The link works. In a real campaign, this is where people unsubscribe.');
+else if(!/^[0-9a-f-]{36}$/i.test(k)) say('That link is not complete', 'Open the email again and tap Unsubscribe, or just reply and ask to be taken off.');
+else document.getElementById('go').onclick = async e => {
+  e.target.disabled = true; document.getElementById('err').textContent = '';
+  try{
+    const r = await fetch(URL_, {method:'POST', headers:{'Content-Type':'application/json', apikey: KEY, Authorization:'Bearer ' + KEY}, body: JSON.stringify({p_stop: k})});
+    if(!r.ok) throw 0; say('You’re unsubscribed', 'No more marketing emails from Chris Turner.');
+  }catch{ e.target.disabled = false; document.getElementById('err').textContent = 'That did not go through. Try again, or reply to the email and ask to be taken off.'; }
+};
+</script>
+</body>
+</html>
