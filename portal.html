@@ -32,6 +32,9 @@ input,select,textarea{width:100%;min-height:44px;border-radius:8px;border:1px so
 .pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--chip);color:#C9D4E0;flex:none}.pill.on{background:var(--acc);color:var(--accink);font-weight:600}
 form{display:flex;flex-direction:column;gap:8px}details>summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:44px;display:flex;align-items:center}
 .copy{display:flex;gap:8px;align-items:center;background:var(--panel);border-radius:10px;padding:8px}.copy input{font-size:12px}
+.log{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto}.msg{max-width:86%;align-self:flex-start;background:var(--chip);border-radius:10px;padding:8px 12px;white-space:pre-line;overflow-wrap:anywhere}.msg.me{align-self:flex-end;background:#3A3220}.msg small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.li .m.full{white-space:normal}.mls{margin:8px 0;font-size:14px}.mls div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.mls dt{color:var(--mute);flex:none}.mls dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}.pics{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.pics a{flex:none}.pics img{height:130px;display:block;border-radius:8px}
+.at{flex:none;font-size:12px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
 </style>
 </head>
@@ -62,7 +65,7 @@ const $ = q => document.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need = r => { if (r.error) throw r.error; return r.data; };
 const one = r => { const d = need(r); if (!d?.length) throw new Error('That was not saved. Sign in again and retry.'); return d[0]; };
-let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], set: {}, cur: null, link: null };
+let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], msgs: [], houses: [], act: [], set: {}, cur: null, link: null };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
 const fmt = (d, o) => new Date(d).toLocaleString('en-US', { timeZone: TZ, ...o });
 const month = m => new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -76,10 +79,11 @@ const web = v => { v = v.trim(); return !v || /^https?:\/\//i.test(v) ? v : 'htt
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load the sign-in code. Check your connection.')); document.head.append(s); });
 
 async function pull() {
-  const [c, e, r, p, q, s] = await Promise.all([
+  const [c, e, r, p, q, s, m, h, a] = await Promise.all([
     sb.from('port_clients').select('*').order('name'), sb.from('port_events').select('*').order('starts_at'), sb.from('port_resources').select('*').order('created_at', { ascending: false }),
-    sb.from('port_reports').select('*').order('month', { ascending: false }), sb.from('port_searches').select('*').order('created_at'), sb.from('port_settings').select('*')]);
-  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {} });
+    sb.from('port_reports').select('*').order('month', { ascending: false }), sb.from('port_searches').select('*').order('created_at'), sb.from('port_settings').select('*'),
+    sb.from('port_messages').select('*').order('id', { ascending: false }).limit(1000), sb.from('port_houses').select('*').order('created_at', { ascending: false }), sb.from('card_activity').select('id,client_id,body,at').not('client_id', 'is', null).order('id', { ascending: false }).limit(1000)]);
+  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {}, msgs: need(m).reverse(), houses: need(h), act: need(a) });
 }
 async function boot() {
   try {
@@ -99,6 +103,46 @@ async function boot() {
   } catch (e) { app.innerHTML = `<div class="sec"><h1>Client portal</h1><p>Could not load: ${esc(e.message)}</p><button class="btn pri" onclick="location.reload()">Try again</button></div>`; }
 }
 
+/* ---------- chat, houses and activity ---------- */
+const when = t => { const o = { hour: 'numeric', minute: '2-digit' }, d = x => new Date(x).toLocaleDateString('en-CA', { timeZone: TZ }); return fmt(t, d(t) === d(Date.now()) ? o : { month: 'short', day: 'numeric', ...o }); };
+const linked = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => { const end = u.match(/[).,;!?]+$/)?.[0] || '', x = end ? u.slice(0, -end.length) : u; return `<a href="${x}" target="_blank" rel="noopener">${x}</a>${end}`; });
+const fresh = id => S.msgs.filter(m => m.client_id === id && m.from_client && !m.read_at).length;
+const bubbles = c => S.msgs.filter(m => m.client_id === c.id).slice(-200).map(m => `<div class="msg ${m.from_client ? '' : 'me'}">${linked(m.body)}<small>${m.from_client ? esc(c.name.split(' ')[0]) : 'You'}, ${when(m.created_at)}${m.from_client ? '' : m.read_at ? ', seen' : m.emailed ? ', emailed' : ''}</small></div>`).join('') || '<p class="mute">No messages yet.</p>';
+/* The whole MLS record, for Chris only. Shows whatever the source sends, so a new source needs no change here. */
+const label = k => k.replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
+const NAMES = { agentname: 'Agent', agentemail: 'Agent email', agentphone: 'Agent phone', agentstatelicense: 'Agent license', brokername: 'Broker', brokeremail: 'Broker email', brokerphone: 'Broker phone', coagentemail: 'Co-agent email', coagentphone: 'Co-agent phone', coagentstatelicense: 'Co-agent license', cobrokername: 'Co-broker', cobrokeremail: 'Co-broker email', cobrokerphone: 'Co-broker phone', footage: 'Square feet', acreage: 'Acres', halfbaths: 'Half baths', yearbuilt: 'Year built', totalrooms: 'Total rooms', mlsid: 'MLS number', listingdate: 'Listed', update_date: 'MLS updated', abovegradefinishedarea: 'Finished above grade', belowgradefinishedarea: 'Finished below grade', totalfinishedarea: 'Total finished', airconditioning: 'Air conditioning', leasetoown: 'Lease to own', virtualtour: 'Virtual tour', status_name: 'Status', type_name: 'Type' };
+const HIDE = ['mls', 'status_id', 'type_id', 'location', 'thumbnail_url', 'image_urls', 'remarks', 'listing_history', 'cobrokerid', 'walkscore_id'];
+const day = s => fmt(s * 1000, { month: 'short', day: 'numeric', year: 'numeric' });
+const plain = (k, v) => v == null || v === '' || v === -1 || v === false ? '' : v === true ? 'Yes' : /date$/.test(k) && +v > 1e9 ? day(v) : /^(price|taxes|sold_price)$/.test(k) ? (+v ? '$' + Number(v).toLocaleString() : '') : Array.isArray(v) ? v.map(x => plain('', x)).filter(Boolean).join(', ') : typeof v === 'object' ? Object.entries(v).map(([a, b]) => plain(a, b)).filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(', ') : v === 0 ? '' : String(v);
+const fullMls = f => {
+  const rows = Object.entries(f).filter(([k]) => !HIDE.includes(k)).map(([k, v]) => [NAMES[k] || label(k), plain(k, v), k]).filter(x => x[1] !== '');
+  const hist = (Array.isArray(f.listing_history) ? f.listing_history : []).filter(x => +x.pricechange), pics = (Array.isArray(f.image_urls) ? f.image_urls : []).filter(u => /^https:/.test(u));
+  return `<details><summary>Full MLS details</summary>${pics.length ? `<div class="pics" tabindex="0" role="group" aria-label="${pics.length} photos">${pics.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo ${i + 1}" loading="lazy"></a>`).join('')}</div>` : ''}${f.remarks ? `<p style="white-space:pre-line">${esc(f.remarks)}</p>` : ''}
+  <dl class="mls">${rows.map(([n, v, k]) => `<div><dt>${esc(n)}</dt><dd>${/email$/.test(k) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : /phone$/.test(k) ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : /^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : esc(v)}</dd></div>`).join('')}${hist.length ? `<div><dt>Price history</dt><dd>${hist.map(x => `$${Number(x.pricechange).toLocaleString()} on ${day(x.dateofchange)}`).join('<br>')}</dd></div>` : ''}</dl></details>`;
+};
+const houseRow = h => { const m = h.mls, u = /^https?:/i.test(h.url) ? h.url : ''; return `<div class="li" style="align-items:flex-start">${m?.photo && /^https:/.test(m.photo) ? `<img src="${esc(m.photo)}" alt="" width="84" height="60" style="object-fit:cover;border-radius:8px;flex:none;margin-top:4px" loading="lazy">` : ''}<div class="grow"><b style="white-space:normal">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(h.address || 'Their link')}</a>` : esc(h.address)}</b>
+  <div class="m full">${m ? `<span style="color:var(--text)">$${Number(m.price).toLocaleString()}${m.was ? ` (was $${Number(m.was).toLocaleString()})` : ''} · ${esc(m.status)}</span><br>${esc([m.beds && +m.beds + ' bed', m.baths && +m.baths + ' bath', m.sqft && Number(m.sqft).toLocaleString() + ' sq ft', m.year && 'built ' + m.year, m.acres && +m.acres + ' acres'].filter(Boolean).join(' · '))}<br>${esc(['MLS ' + (m.mlsid || ''), m.agent, m.broker].filter(Boolean).join(' · '))}<br>Checked ${when(h.looked_at)}` : h.looked_at ? 'Not on the market in your MLS. Checked ' + when(h.looked_at) : 'MLS details fill in at the next check'} · sent ${fmt(h.created_at, { month: 'short', day: 'numeric' })}</div></div><button class="lnk bad" data-del="port_houses" data-id="${h.id}" aria-label="Remove ${esc(h.address || 'their link')}">Remove</button></div>${m?.full ? fullMls(m.full) : ''}`; };
+function talk(c) {
+  const hs = S.houses.filter(h => h.client_id === c.id), ac = S.act.filter(a => a.client_id === c.id);
+  return `<div class="sec"><h2>Chat</h2>${c.level === 'invited' ? `<div class="log" id="log" tabindex="0" aria-label="Messages">${bubbles(c)}</div>${c.active ? '<form data-form="say"><textarea name="body" id="say" rows="2" maxlength="2000" aria-label="Message" placeholder="Message" required></textarea><button class="btn pri">Send</button></form><p class="small mute">They get an email with a link if they are not on their page.</p>' : ''}` : '<p class="mute">Switch them to Invited to turn on chat.</p>'}</div>
+  <div class="sec"><h2>Houses they sent</h2><div>${hs.map(houseRow).join('') || '<p class="mute">None yet. An address or listing link they send in chat lands here.</p>'}</div>${hs.length && !S.set.listings_on ? '<p class="small mute">Only you see the MLS details. They see the address or link they sent.</p>' : ''}</div>
+  <div class="sec"><h2>Activity</h2><div>${ac.slice(0, 8).map(actRow).join('') || '<p class="mute">Nothing yet.</p>'}</div>${ac.length > 8 ? `<details><summary>Earlier (${ac.length - 8})</summary>${ac.slice(8, 200).map(actRow).join('')}</details>` : ''}</div>`;
+}
+const actRow = a => `<div class="li"><div class="grow"><div class="m full" style="color:var(--text);font-size:14px;overflow-wrap:anywhere">${esc(a.body)}</div></div><span class="at">${when(a.at)}</span></div>`;
+/* Opening a client marks their messages read. */
+async function seen() {
+  const l = document.querySelector('#log'); if (l) l.scrollTop = l.scrollHeight;
+  if (!S.cur || document.hidden || !fresh(S.cur)) return; const id = S.cur, at = new Date().toISOString();
+  const r = await sb.from('port_messages').update({ read_at: at }).eq('client_id', id).eq('from_client', true).is('read_at', null); if (!r.error) S.msgs.forEach(m => { if (m.client_id === id && m.from_client) m.read_at ||= at; });
+}
+/* New messages come in while the page is open, without disturbing what is being typed. */
+async function listen() {
+  if (!S.cur || document.hidden || !$('#log')) return; const id = S.cur, r = await sb.from('port_messages').select('*').eq('client_id', id).order('id', { ascending: false }).limit(200);
+  if (r.error || S.cur !== id || !$('#log')) return; const sig = () => JSON.stringify(S.msgs.filter(m => m.client_id === id).map(m => [m.id, m.from_client || !!m.read_at])), was = sig();
+  S.msgs = S.msgs.filter(m => m.client_id !== id).concat(r.data.reverse()); if (sig() !== was) { $('#log').innerHTML = bubbles(S.clients.find(c => c.id === id)); seen(); }
+}
+setInterval(listen, 15000); document.addEventListener('visibilitychange', listen);
+
 /* ---------- pieces ---------- */
 const evRow = e => `<div class="li"><div class="grow"><b>${esc(e.title)}</b><div class="m">${fmt(e.starts_at, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.place ? ' · ' + esc(e.place) : ''}</div></div><button class="lnk bad" data-del="port_events" data-id="${e.id}" aria-label="Remove ${esc(e.title)}">Remove</button></div>`;
 const reRow = r => `<div class="li"><div class="grow"><b>${esc(r.title)}</b><div class="m">${r.path ? 'File' : esc(r.url.replace(/^https?:\/\//, ''))}</div></div><button class="lnk bad" data-del="port_resources" data-id="${r.id}" aria-label="Remove ${esc(r.title)}">Remove</button></div>`;
@@ -113,32 +157,33 @@ function shared(id) {
 const LEVEL = { client: 'Client', invited: 'Invited' };
 const nav = () => `<div class="top"><h1>Client portal</h1><a class="lnk" style="display:inline-flex;align-items:center" href="./">Digital Card</a></div><div class="seg">${[['clients', 'Clients'], ['everyone', 'For everyone'], ['reports', 'Area reports']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join('')}</div>`;
 const addForm = c => `<form data-form="client">${c ? `<input type="hidden" name="contact_id" value="${esc(c.id)}">` : ''}<label class="f">Name<input name="name" maxlength="120" value="${esc(c?.full_name)}" required></label><label class="f">Email they sign in with<input type="email" name="email" value="${esc(/@kvleads\.com$/i.test(c?.email || '') ? '' : c?.email)}" required></label><label class="f">Areas for the monthly report<input name="areas" placeholder="Auburn, 36801"></label>
-  <label class="f">What they get<select name="level"><option value="client">Client: sign-in and monthly report</option><option value="invited">Invited: homes, calendar and resources too</option></select></label><button class="btn pri">Add client</button><p class="small mute">Nothing is sent until you send a sign-in link.</p></form>`;
+  <label class="f">What they get<select name="level"><option value="client">Client: sign-in and monthly report</option><option value="invited">Invited: chat, homes, calendar and resources too</option></select></label><button class="btn pri">Add client</button><p class="small mute">Nothing is sent until you send a sign-in link.</p></form>`;
 
 function clientPage(c) {
   const qs = S.searches.filter(q => q.client_id === c.id), l = S.link?.id === c.id ? S.link : null;
   return `<div class="top"><button class="lnk" data-back>‹ Clients</button><span class="pill ${c.active ? 'on' : ''}">${c.active ? 'On' : 'Shut off'}</span></div>
   <div class="sec" style="padding-top:0"><h1>${esc(c.name)}</h1><p class="mute">${esc(c.email)} · ${c.last_seen_at ? 'last opened ' + fmt(c.last_seen_at, { month: 'short', day: 'numeric' }) : 'has not signed in yet'}</p>
     <div class="seg in">${Object.entries(LEVEL).map(([k, n]) => `<button data-level="${k}" aria-pressed="${c.level === k}">${n}</button>`).join('')}</div>
-    <p class="small mute">${c.level === 'invited' ? 'Sees the monthly report, homes, calendar and resources.' : 'Sees the monthly report only. Dates and resources stay hidden until you invite them.'}</p></div>
+    <p class="small mute">${c.level === 'invited' ? 'Sees the monthly report, chat, homes, calendar and resources.' : 'Sees the monthly report only. Chat, dates and resources stay hidden until you invite them.'}</p></div>
+  ${talk(c)}
   <div class="sec"><h2>Sign-in link</h2>${c.active ? `<div class="two"><button class="btn pri" data-invite="1">Email it</button><button class="btn" data-invite="">Get link to text</button></div>${l ? `<p class="${l.error ? 'err' : 'mute'}">${l.sent ? 'Sent to ' + esc(c.email) + '.' : l.error ? esc(l.error) + '. Send this link yourself.' : 'Works once, within 7 days.'}</p>${l.sent ? '' : `<div class="copy"><input id="lk" readonly value="${esc(l.link)}" aria-label="Sign-in link"><button class="btn" data-copy>Copy</button></div>`}` : ''}` : '<p class="mute">Turn this client back on to send a link.</p>'}</div>
   <div class="sec"><h2>Areas</h2><form data-form="areas"><div class="row"><input name="areas" class="grow" value="${esc(c.areas.join(', '))}" aria-label="Areas for the monthly report" placeholder="Auburn, 36801"><button class="btn">Save</button></div></form></div>
   <div class="sec"><h2>Home searches</h2><div>${qs.map(q => `<div class="li"><div class="grow"><b>${esc(q.areas.join(', '))}</b><div class="m">${esc([q.price_min && '$' + q.price_min.toLocaleString() + '+', q.price_max && 'to $' + q.price_max.toLocaleString(), q.beds && q.beds + '+ bed', q.baths && q.baths + '+ bath', ...q.types].filter(Boolean).join(' · ') || 'Any home')}</div></div><button class="lnk bad" data-del="port_searches" data-id="${q.id}" aria-label="Remove search ${esc(q.areas.join(', '))}">Remove</button></div>`).join('') || '<p class="mute">None yet.</p>'}</div>
     ${S.wish ? `<div class="sec" style="background:var(--panel);border-radius:10px;border:0"><p><b>Wish list from ${esc(S.wish.name)}</b>, ${fmt(S.wish.created_at, { month: 'short', day: 'numeric' })}</p><p class="mute">${esc(Object.entries(S.wish.data).filter(([k]) => k !== 'Send homes').map(([k, v]) => k + ': ' + v).join(' · '))}</p><button class="btn pri" data-usewish>Use as their search</button></div>` : `<button class="btn" data-wish>Use their wish list</button>`}
     ${S.set.listings_on ? '' : '<p class="small mute">Clients see matches here once MLS listings are approved and switched on.</p>'}</div>
   ${shared(c.id)}
-  <div class="sec" style="border:0"><button class="btn" data-active="${c.active ? '' : 1}">${c.active ? 'Shut off access' : 'Turn access back on'}</button><p class="small mute">${c.active ? 'Signs them out everywhere right away. Nothing is deleted.' : ''}</p></div>`;
+  <div class="sec" style="border:0"><button class="btn" data-active="${c.active ? '' : 1}">${c.active ? 'Shut off access' : 'Turn access back on'}</button><p class="small mute">${c.active ? 'Signs them out everywhere right away. Nothing is deleted.' : ''}</p><button class="lnk bad" data-del="port_clients" data-id="${c.id}">Remove</button><p class="small mute">Remove deletes this client from the portal for good, with their chat, dates and files. Their contact in Digital Card stays.</p></div>`;
 }
 const TABS = {
   clients: () => `<div class="sec">${S.add ? `<h2>Add ${esc(S.add.full_name)}</h2>${addForm(S.add)}` : `<details><summary>Add a client</summary><label class="f">Find them in your contacts<input type="search" id="find" placeholder="Name or email" autocomplete="off"></label><div id="hits"></div></details>`}</div>
-    <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
+    <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${fresh(c.id) ? fresh(c.id) + ' new' : c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
   everyone: () => `<p class="sec mute">Every invited client sees these.</p>${shared(null)}<div class="sec" style="border:0"><h2>Home search site</h2><form data-form="site"><label class="f">Your BoldTrail website<input name="url" inputmode="url" value="${esc(S.set.search_url)}" placeholder="https://"></label><button class="btn">Save</button></form><p class="small mute">MLS listings in the portal are ${S.set.listings_on ? 'on' : 'off until eXp, the MLS and BoldTrail approve. Until then, Search homes opens this site'}.</p></div>`,
   reports: () => `<div class="sec"><details ${S.reports.length ? '' : 'open'}><summary>Add a report</summary><form data-form="report"><div class="two"><label class="f">Area<input name="area" maxlength="80" list="ar" required><datalist id="ar">${[...new Set(S.clients.flatMap(c => c.areas))].map(a => `<option value="${esc(a)}">`).join('')}</datalist></label><label class="f">Month<input type="month" name="month" value="${new Date().toLocaleDateString('en-CA', { timeZone: TZ }).slice(0, 7)}" required></label></div>
       <div class="two"><label class="f">Homes for sale<input name="for_sale" inputmode="numeric"></label><label class="f">Median price<input name="median" inputmode="numeric"></label><label class="f">New this month<input name="new" inputmode="numeric"></label><label class="f">Price drops<input name="reduced" inputmode="numeric"></label></div>
       <label class="f">What it means for them<textarea name="note" maxlength="2000"></textarea></label><label class="f">Link to the full report<input name="url" inputmode="url" placeholder="https://"></label><button class="btn pri">Save report</button><p class="small mute">Clients with this area see it right away. Saving the same area and month again replaces it.</p></form></details></div>
     <div class="sec" style="border:0">${S.reports.map(r => `<div class="li"><div class="grow"><b>${esc(r.area)}, ${month(r.month)}</b><div class="m">${esc([r.stats.for_sale && r.stats.for_sale + ' for sale', r.stats.median && 'median $' + Number(r.stats.median).toLocaleString(), r.note].filter(Boolean).join(' · '))}</div></div><button class="lnk bad" data-del="port_reports" data-id="${r.id}" aria-label="Remove ${esc(r.area)} ${month(r.month)}">Remove</button></div>`).join('') || '<p class="mute">No reports yet.</p>'}</div>`
 };
-function draw(top) { const c = S.clients.find(x => x.id === S.cur); app.innerHTML = c ? clientPage(c) : nav() + TABS[S.tab](); if (top) scrollTo(0, 0); }
+function draw(top) { const c = S.clients.find(x => x.id === S.cur); app.innerHTML = c ? clientPage(c) : nav() + TABS[S.tab](); if (top) scrollTo(0, 0); seen(); }
 
 /* ---------- actions ---------- */
 async function run(b, f, said) {
@@ -147,7 +192,13 @@ async function run(b, f, said) {
   catch (e) { if (b) b.disabled = false; toast(e.code === '23505' ? 'That email is already a client.' : e.message); }
 }
 const num = v => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return n ? Math.round(n) : null; };
+const call = async body => {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(SUPABASE_URL + '/functions/v1/client-portal', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session?.access_token }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+};
 const FORMS = {
+  say: async f => { const j = await call({ op: 'say', client_id: S.cur, body: f.get('body') }); setTimeout(() => toast(j.error ? 'Message saved, but the email did not go out' : j.emailed ? 'Sent, and emailed them a link' : 'Sent')); },
   client: async f => { const r = one(await sb.from('port_clients').insert({ contact_id: f.get('contact_id') || null, name: f.get('name').trim(), email: f.get('email').trim().toLowerCase(), level: f.get('level'), areas: areas(f.get('areas')) }).select()); S.cur = r.id; S.add = null; S.link = S.wish = null; return true; },
   areas: async f => one(await sb.from('port_clients').update({ areas: areas(f.get('areas')) }).eq('id', S.cur).select()),
   event: async f => one(await sb.from('port_events').insert({ client_id: S.cur, kind: f.get('kind'), title: f.get('title').trim(), starts_at: central(f.get('at')), place: f.get('place').trim(), note: f.get('note').trim() }).select()),
@@ -182,9 +233,7 @@ app.addEventListener('click', e => {
   else if (d.level) set({ level: d.level });
   else if ('active' in d) set({ active: !!d.active }, d.active ? 'Access is on. Send a new link.' : 'Access shut off');
   else if ('invite' in d) run(b, async () => {
-    const { data: { session } } = await sb.auth.getSession();
-    const r = await fetch(SUPABASE_URL + '/functions/v1/client-portal', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session?.access_token }, body: JSON.stringify({ op: 'invite', client_id: S.cur, send: !!d.invite }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error); S.link = { id: S.cur, ...j };
+    const j = await call({ op: 'invite', client_id: S.cur, send: !!d.invite }); S.link = { id: S.cur, ...j };
   });
   else if ('copy' in d) navigator.clipboard.writeText($('#lk').value).then(() => toast('Copied'), () => { $('#lk').select(); toast('Press copy on your keyboard'); });
   else if ('wish' in d) run(b, async () => {
@@ -197,7 +246,7 @@ app.addEventListener('click', e => {
   }, 'Search added');
   else if (d.del) {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Remove'; } }, 4000); return; }
-    run(b, async () => { const r = one(await sb.from(d.del).delete().eq('id', d.id).select()); if (r.path) await sb.storage.from('port-files').remove([r.path]); }, 'Removed');
+    run(b, async () => { const gone = d.del === 'port_clients' ? S.resources.filter(x => x.client_id === d.id && x.path).map(x => x.path) : []; const r = one(await sb.from(d.del).delete().eq('id', d.id).select()); if (d.del === 'port_clients') S.cur = null; if (gone.length) await sb.storage.from('port-files').remove(gone); if (r.path) await sb.storage.from('port-files').remove([r.path]); }, 'Removed');
   }
 });
 boot();
