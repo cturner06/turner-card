@@ -30,6 +30,8 @@ input[type=date]{color-scheme:dark}textarea{min-height:84px;resize:vertical}
 .opts.ten span{padding:0;border-radius:10px}
 .opts input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
 .opts input:focus-visible+span,button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.chk{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}.chk legend{float:left;width:100%;margin:0}.chk b{font-weight:600;overflow-wrap:anywhere}.chk .opts label{flex:1}
+[hidden]{display:none!important}
 .tick{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mute)}.tick input{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:var(--acc)}
 .btn{min-height:50px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);font-weight:600;cursor:pointer;width:100%}.btn:disabled{opacity:.55}
 .foot{margin-top:auto;padding-top:16px;font-size:12px;color:var(--mute);text-align:center}
@@ -40,13 +42,14 @@ input[type=date]{color-scheme:dark}textarea{min-height:84px;resize:vertical}
 <main id="app"><p class="mute">Loading…</p></main>
 <script>
 'use strict';
-/* Client forms for Digital Card: form.html?u=<card>&f=survey | update | wish. Answers go to card_form_submit only. */
+/* Client forms for Digital Card: form.html?u=<card>&f=survey | update | wish. Answers go to card_form_submit.
+   A campaign email adds &k=<private code> to the update form: it shows what is on file, partly hidden, and each item must be checked (card_form_peek, card_form_confirm). */
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P = new URLSearchParams(location.search);
-const SLUG = (P.get('u') || 'chris').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40), KIND = P.get('f') || '';
+const SLUG = (P.get('u') || 'chris').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40), KIND = P.get('f') || '', CODE = KIND === 'update' && /^[0-9a-f-]{36}$/i.test(P.get('k') || '') ? P.get('k') : '';
 const post = (path, body, keepalive) => fetch(SUPABASE_URL + path, {method:'POST', keepalive: !!keepalive, headers:{'Content-Type':'application/json', apikey: SUPABASE_KEY, Authorization:'Bearer ' + SUPABASE_KEY}, body: JSON.stringify(body)});
 async function rpc(fn, args){
   const r = await post('/rest/v1/rpc/' + fn, args), t = await r.text(); let j = null; try{ j = t ? JSON.parse(t) : null; }catch{}
@@ -60,6 +63,11 @@ const PRICES = [100,150,200,250,300,350,400,450,500,600,700,800,1000].map(n => '
 const who = (o = {}) => `<label class="f">Your name<input type="text" name="name" autocomplete="name" maxlength="120" required></label>
   <label class="f">${o.email || 'Email'}<input type="email" name="email" autocomplete="email" maxlength="200"></label>
   <label class="f">${o.phone || 'Cell'}<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label>`;
+/* On file: the hidden value with "Still right" or "Change". Not on file: a plain box. */
+const CHECK = [['name', 'Name', 'text', 'name', 120], ['phone', 'Cell', 'tel', 'tel', 40], ['email', 'Email', 'email', 'email', 200]];
+const checks = on => CHECK.map(([k, label, type, auto, max]) => { const box = t => `<input type="${type}" name="${k}" autocomplete="${auto}" maxlength="${max}" aria-label="${t}">`;
+  return on[k] ? `<fieldset class="chk"><legend>${label}</legend><b>${esc(on[k])}</b><div class="opts"><label><input type="radio" name="ok_${k}" value="yes"><span>Still right</span></label><label><input type="radio" name="ok_${k}" value="no"><span>Change</span></label></div><div data-new="${k}" hidden>${box('New ' + label.toLowerCase())}</div></fieldset>`
+    : `<label class="f">${label}${box(label)}</label>`; }).join('');
 const FORMS = {
   survey:{title:'How did I do?', lead:'Five questions, about two minutes. Be honest.', send:'Send my answers', done:'Thank you. I read every one of these.',
     body:() => pick('Score', '1. How did the whole process go? 10 is best.', ['1','2','3','4','5','6','7','8','9','10'], false, true)
@@ -69,8 +77,9 @@ const FORMS = {
       + who({email:'Email', phone:'Cell (or leave your email)'}),
     check:d => d.Score ? '' : 'Pick a score from 1 to 10.'},
   update:{title:'Update your info', lead:'Fill in what has changed. It takes about a minute.', send:'Send my info', done:'Got it. Thanks for keeping me current.',
-    body:() => who() + line('Mailing address', 'Mailing address', 'text', 'autocomplete="street-address"') + line('Birthday', 'Birthday (optional)', 'date', 'autocomplete="bday"')
+    body:on => (on ? checks(on) : who()) + line('Mailing address', 'Mailing address', 'text', 'autocomplete="street-address"') + line('Birthday', 'Birthday (optional)', 'date', 'autocomplete="bday"')
       + pick('Best way to reach me', 'Best way to reach you', ['Call','Text','Email'])
+      + pick('Served in the military', 'Have you served in the military? (optional)', ['Yes','My spouse has','No'])
       + `<label class="tick"><input type="checkbox" name="OK to text" value="Yes"><span id="oktext"></span></label>`},
   wish:{title:'Build your wish list', lead:'Tell me what you want, and homes that fit come to your inbox.', send:'Send my wish list', done:'Got it. I will get your search going and be in touch.',
     body:() => pick('Areas', 'Where do you want to live? Pick all that work.', ['Auburn','Opelika','Beauregard','Smiths Station','Loachapoka','Phenix City','Tuskegee','Valley'], true)
@@ -89,24 +98,28 @@ async function start(){
   const F = FORMS[KIND]; if(!F) return say('Form not found', 'Check the link you were sent, or reply to the email it came in.');
   let c; try{ c = await rpc('card_public2', {p_slug: SLUG}); }catch(e){ return say('Could not load this form', e.message, true); }
   if(!c) return say('Form not found', 'Check the link you were sent, or reply to the email it came in.');
+  let on = null; if(CODE) try{ on = await rpc('card_form_peek', {p_code: CODE}); }catch{} // a link that no longer works gets the blank form
   const ph = (c.items || []).find(i => i.card && i.grp === 'phone'), by = [c.name, c.title, c.company].filter(Boolean).join(' · ');
   document.title = F.title;
   const foot = `<div class="foot">${esc(by)}${ph ? '<br>' + esc(ph.value) : ''}</div>`;
-  app.innerHTML = `<h1>${F.title}</h1><p class="mute">${F.lead}</p><form id="f" novalidate>${F.body()}
+  app.innerHTML = `<h1>${F.title}</h1><p class="mute">${on ? 'Here is what I have, partly hidden to keep it private. Tap “Still right” or “Change” for each one.' : F.lead}</p><form id="f" novalidate>${F.body(on)}
     <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="err" id="err" role="alert"></div><button class="btn" id="send">${F.send}</button></form>${foot}`;
   const ok = document.getElementById('oktext');
   if(ok) ok.textContent = `Optional: I agree to get texts about homes and real estate from ${[c.name, c.company].filter(Boolean).join(', ')} at the cell number above. Message and data rates may apply. Reply STOP to end them.`;
+  document.getElementById('f').onchange = e => { const m = /^ok_(\w+)$/.exec(e.target.name || ''); if(!m) return;
+    const x = document.querySelector(`[data-new="${m[1]}"]`); x.hidden = e.target.value === 'yes'; if(!x.hidden) x.firstElementChild.focus(); };
   document.getElementById('f').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = document.getElementById('err'), b = document.getElementById('send'), d = {}; er.textContent = '';
-    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k)) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
+    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k) || k.startsWith('ok_')) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
     if(d['Other areas']){ d.Areas = [d.Areas, d['Other areas']].filter(Boolean).join(', '); delete d['Other areas']; }
-    const g = k => String(f.get(k) || '').trim();
-    const bad = (F.check && F.check(d)) || (!g('name') ? 'Please enter your name.' : KIND === 'wish' && !g('email') ? 'Please enter your email, so the homes have somewhere to go.' : !g('email') && !g('phone') ? 'Please enter your email or cell.' : d['OK to text'] && !g('phone') ? 'Add your cell to get texts, or uncheck the box.' : '');
+    const g = k => String(f.get(k) || '').trim(), keep = on ? CHECK.map(x => x[0]).filter(k => on[k] && f.get('ok_' + k) === 'yes') : [], has = k => keep.includes(k) || g(k);
+    const skip = on && CHECK.find(([k]) => on[k] && !f.get('ok_' + k)), empty = on && CHECK.find(([k]) => on[k] && f.get('ok_' + k) === 'no' && !g(k));
+    const bad = skip ? `Check your ${skip[1].toLowerCase()}: tap “Still right” or “Change”.` : empty ? `Type your new ${empty[1].toLowerCase()}, or tap “Still right”.` : (F.check && F.check(d)) || (!has('name') ? 'Please enter your name.' : KIND === 'wish' && !g('email') ? 'Please enter your email, so the homes have somewhere to go.' : !has('email') && !has('phone') ? 'Please enter your email or cell.' : d['OK to text'] && !has('phone') ? 'Add your cell to get texts, or uncheck the box.' : '');
     if(bad){ er.textContent = bad; return; }
     b.disabled = true;
     try{
-      if(!g('website')){ await rpc('card_form_submit', {p_slug: SLUG, p_kind: KIND, p_name: g('name'), p_email: g('email'), p_phone: g('phone'), p_data: d}); post('/functions/v1/card-boldtrail', {op:'ping'}, true).catch(() => {}); }
+      if(!g('website')){ const a = {p_slug: SLUG, p_name: g('name'), p_email: g('email'), p_phone: g('phone'), p_data: d}; await (on ? rpc('card_form_confirm', {...a, p_code: CODE, p_keep: keep}) : rpc('card_form_submit', {...a, p_kind: KIND})); post('/functions/v1/card-boldtrail', {op:'ping'}, true).catch(() => {}); }
       say('Sent', F.done);
     }catch(x){ er.textContent = x.message; b.disabled = false; }
   };

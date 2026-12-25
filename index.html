@@ -202,7 +202,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 19;
+const BUILD = 20;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1182,7 +1182,7 @@ const mailEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':
 const mailFill = (v, first) => String(v ?? '').replace(/\{first_name\}/gi, first || 'there');
 function mailHtml(e, o){
   const F = 'font-family:Figtree,Arial,Helvetica,sans-serif;', p = 'margin:0 0 14px;' + F + 'font-size:16px;line-height:1.5;color:#10231F';
-  const link = {wish:o.form + 'wish', survey:o.form + 'survey', update:o.form + 'update', site:'https://withturner.com/#search'}[e.btn];
+  const link = {wish:o.form + 'wish', survey:o.form + 'survey', update:o.form + 'update' + (o.k ? '&k=' + o.k : ''), site:'https://withturner.com/#search'}[e.btn];
   const body = mailEsc(mailFill(e.t, o.first)).split(/\n\s*\n/).map(x => `<p style="${p}">${x.replace(/\n/g, '<br>')}</p>`).join('');
   const head = `<h1 style="margin:0 0 ${e.pic ? 0 : 14}px;${F}font-size:25px;line-height:1.15;font-weight:800;color:#10231F">${mailEsc(mailFill(e.s, o.first))}</h1>`; // with the photo, the headline sits beside it
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EAF0EC"><tr><td align="center" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
@@ -1585,6 +1585,8 @@ function drawForms(){
   el.innerHTML = `<h2>To review (${open.length})</h2>${open.length ? open.map(formCard).join('') : '<span class="mute">Nothing waiting. Answers land here when a client sends a form.</span>'}${done.length ? `<h2>Done (${done.length})</h2>${done.slice(0, 50).map(formCard).join('')}` : ''}`;
 }
 async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
+const VETTAG = {'Yes':'Veteran', 'My spouse has':'Veteran-spouse'}; // tags, so they can be picked as a group
+const vetTags = (x, old) => { const t = VETTAG[(x.data || {})['Served in the military']]; return t && !old.includes(t) ? [...old, t] : old; };
 const formNote = x => (FORMS[x.kind] + Object.entries(x.data || {}).map(a => `\n${a[0]}: ${a[1]}`).join('')).slice(0, 1000);
 async function formSave(b, fn, msg){
   const x = S.forms.find(k => k.id === b.dataset.id); if(!x) return; b.disabled = true;
@@ -1651,12 +1653,13 @@ const ACT = {
   formdone(b){ formSave(b, x => formSet(x, {status:'done'}), 'Done'); },
   formapply(b){ formSave(b, async x => {
     const p = {full_name:x.name}; if(x.email) p.email = x.email; if(x.phone) p.phone = x.phone;
+    const c = S.contacts.find(k => k.id === x.contact_id); if(c){ const t = vetTags(x, c.tags || []); if(t.length > (c.tags || []).length) p.tags = t; }
     need(await sb.from('card_contacts').update(p).eq('id', x.contact_id));
     if(Object.keys(x.data || {}).length) need(await sb.from('card_notes').insert({contact_id:x.contact_id, owner_id:S.user.id, body:formNote(x)}));
     await formSet(x, {status:'done'});
   }, 'Contact updated'); },
   formadd(b){ formSave(b, async x => {
-    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual'}).select().single());
+    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual', tags:vetTags(x, [])}).select().single());
     need(await sb.from('card_notes').insert({contact_id:c.id, owner_id:S.user.id, body:formNote(x)}));
     await formSet(x, {contact_id:c.id, status:'done'});
   }, 'Contact added'); },
