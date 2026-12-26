@@ -203,7 +203,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 24;
+const BUILD = 25;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1261,7 +1261,7 @@ const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : man
 const pplN = n => plural(n, 'person', 'people');
 const campById = id => C.camps.find(c => c.id === id);
 /* Holidays: the same dates as card_holiday in the database. */
-const HOL = {newyear:['New Year’s Day', y => [1, 1]], mlk:['Martin Luther King Jr. Day', y => [1, 15, 1]], memorial:['Memorial Day', y => [5, 25, 1]], juneteenth:['Juneteenth', y => [6, 19]], july4:['Fourth of July', y => [7, 4]], labor:['Labor Day', y => [9, 1, 1]], veterans:['Veterans Day', y => [11, 11]], thanks:['Thanksgiving', y => [11, 22, 4]], xmas:['Christmas', y => [12, 25]]};
+const HOL = {newyear:['New Year’s Day', y => [1, 1]], mlk:['Martin Luther King Jr. Day', y => [1, 15, 1]], memorial:['Memorial Day', y => [5, 25, 1]], juneteenth:['Juneteenth', y => [6, 19]], july4:['Fourth of July', y => [7, 4]], labor:['Labor Day', y => [9, 1, 1]], veterans:['Veterans Day', y => [11, 11]], thanks:['Thanksgiving', y => [11, 22, 4]], season:['Happy Holidays', y => [12, 20]]};
 const holName = h => (HOL[h] || ['Holiday'])[0];
 function holDate(h, y){ const [m, d, dow] = HOL[h][1](y), x = new Date(Date.UTC(y, m - 1, d, 12)); if(dow) x.setUTCDate(d + (dow + 7 - x.getUTCDay()) % 7); return x.toISOString().slice(0, 10); }
 function holNext(h, now = Date.now()){ const t = dayOf(now), y = +t.slice(0, 4), late = +new Date(now).toLocaleString('en-US', {timeZone: TZ, hour:'numeric', hourCycle:'h23'}) >= 19; return [holDate(h, y), holDate(h, y + 1)].find(d => d > t || (d === t && !late)); }
