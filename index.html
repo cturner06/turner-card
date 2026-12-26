@@ -203,7 +203,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 25;
+const BUILD = 26;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1215,6 +1215,7 @@ async function deletePhoto(id, kind){
    Emails go out from the edge function card-campaigns, one person at a time, through BoldTrail. This page only sets them up.
    ===================================================================== */
 /* The email itself. The same lines are in card-campaigns and in index.html, so the preview is what goes out. */
+const MAILART = {newyear:'Fireworks over a city', mlk:'Sunrise over mountains', memorial:'Red poppies', juneteenth:'The Juneteenth star', july4:'Fireworks and red, white and blue flags', labor:'A hammock between two trees', veterans:'A star over red and white stripes', thanks:'Pumpkins and fall leaves', season:'Snowy houses under string lights', bday:'Birthday cake and balloons', home:'A house with hearts over it', wish:'Houses under a magnifying glass', update:'A phone and an envelope', survey:'Five gold stars'}; // the banners in image/mail
 const MAILBTN = {wish:'Build my wish list', survey:'Take the survey', update:'Update my info', site:'Search homes'};
 const mailEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mailFill = (v, first) => String(v ?? '').replace(/\{first_name\}/gi, first || 'there');
@@ -1225,7 +1226,8 @@ function mailHtml(e, o){
   const head = `<h1 style="margin:0 0 ${e.pic ? 0 : 14}px;${F}font-size:25px;line-height:1.15;font-weight:800;color:#10231F">${mailEsc(mailFill(e.s, o.first))}</h1>`; // with the photo, the headline sits beside it
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EAF0EC"><tr><td align="center" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
 <tr><td style="background:#0E2B2A;padding:16px 20px"><a href="https://withturner.com/" style="${F}font-size:21px;font-weight:800;color:#ffffff;text-decoration:none"><img src="https://card.turnerjonesmgmt.com/image/mail-house.png" width="26" height="26" alt="" style="vertical-align:-4px;border:0;margin-right:10px">With Turner</a></td></tr>
-<tr><td style="padding:24px 20px 10px">${e.pic ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td width="112" style="vertical-align:middle"><img src="https://card.turnerjonesmgmt.com/image/chris.jpg" width="96" height="96" alt="Chris Turner" style="display:block;border:0;border-radius:48px"></td><td style="vertical-align:middle">${head}</td></tr></table>` : head}<p style="${p}">Hi ${mailEsc(o.first || 'there')},</p>${body}
+${MAILART[e.img] ? `<tr><td style="padding:0;line-height:0"><img src="https://card.turnerjonesmgmt.com/image/mail/${e.img}.png" width="560" alt="${MAILART[e.img]}" style="display:block;width:100%;height:auto;border:0;${F}font-size:13px;line-height:1.4"></td></tr>
+` : ''}<tr><td style="padding:24px 20px 10px">${e.pic ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td width="112" style="vertical-align:middle"><img src="https://card.turnerjonesmgmt.com/image/chris.jpg" width="96" height="96" alt="Chris Turner" style="display:block;border:0;border-radius:48px"></td><td style="vertical-align:middle">${head}</td></tr></table>` : head}<p style="${p}">Hi ${mailEsc(o.first || 'there')},</p>${body}
 ${link ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#F2B04E;border-radius:8px"><a href="${mailEsc(link)}" style="display:block;padding:14px;${F}font-size:16px;font-weight:700;color:#10231F;text-decoration:none">${MAILBTN[e.btn]}</a></td></tr></table>` : ''}</td></tr>
 <tr><td style="padding:14px 20px 18px;${F}font-size:15px;line-height:1.5;color:#10231F"><b>Chris Turner, REALTOR&reg;</b><br><a href="tel:+16784624969" style="color:#14514A">678-462-4969</a> &middot; <a href="https://withturner.com/" style="color:#14514A">withturner.com</a></td></tr>
 <tr><td style="background:#EAF0EC;padding:16px 20px;${F}font-size:12px;line-height:1.55;color:#45554F">Real estate brokerage services provided through eXp Realty, LLC. Equal Housing Opportunity.<br>${mailEsc(o.address)}<br><a href="${mailEsc(o.stop)}" style="color:#45554F">Unsubscribe</a></td></tr></table></td></tr></table>`;
@@ -1266,7 +1268,7 @@ const holName = h => (HOL[h] || ['Holiday'])[0];
 function holDate(h, y){ const [m, d, dow] = HOL[h][1](y), x = new Date(Date.UTC(y, m - 1, d, 12)); if(dow) x.setUTCDate(d + (dow + 7 - x.getUTCDay()) % 7); return x.toISOString().slice(0, 10); }
 function holNext(h, now = Date.now()){ const t = dayOf(now), y = +t.slice(0, 4), late = +new Date(now).toLocaleString('en-US', {timeZone: TZ, hour:'numeric', hourCycle:'h23'}) >= 19; return [holDate(h, y), holDate(h, y + 1)].find(d => d > t || (d === t && !late)); }
 const holPicks = c => [...W.hol].map(i => ({i, h:c.steps[i].h, on:holNext(c.steps[i].h)})).sort((a, b) => a.on < b.on ? -1 : 1);
-const campAbout = c => c.kind === 'holiday' ? plural(c.steps.length, 'holiday') + '. You pick which ones, and who' : c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
+const campAbout = c => c.kind === 'holiday' ? plural(c.steps.length, 'holiday') + '. You pick which ones, and who' : c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.key === 'bday' ? 'One email a year, on their birthday' : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
 /* Why one person cannot get a campaign, or '' when they can. The server checks all of this again, and asks BoldTrail right before each email. */
 const NO = {mail:'No email on file', off:'Opted out of email', bt:'Not in BoldTrail yet', busy:'Already getting this campaign', twin:'Same email as someone else', agent:'Other agents'};
 function whyNot(c, camp){
@@ -1325,12 +1327,14 @@ function tabCamp(){
   main().innerHTML = `<div class="sec">${C.set.last_error ? `<div class="ask" role="alert" style="border-color:var(--bad)"><b>Emails are on hold</b><span class="small">${esc(C.set.last_error)}</span></div>` : ''}
       ${C.set.address && !C.editAddr ? '' : addrBox()}<button class="btn pri" data-act="csend">Send a campaign</button></div>
     <div class="sec"><h2>Your campaigns</h2><div>${C.camps.map(c => li(c.name, campAbout(c), `<button class="btn sm" data-act="clook" data-id="${c.id}" aria-label="Preview ${esc(c.name)}">Preview</button><button class="btn sm" data-act="cedit" data-id="${c.id}" aria-label="Edit ${esc(c.name)}">Edit</button>`, {full:true})).join('')}</div><button class="btn" data-act="cmake">Create a campaign</button></div>
+    ${'auto_bday' in C.set ? `<div class="sec"><h2>Goes on its own</h2>${[['auto_bday', 'Birthday', `Every year at 9 AM. ${pplN(S.contacts.filter(c => c.birthday).length)} with a birthday on file`], ['auto_home', 'Home updates', 'Marketing emails, starting 9 AM the day after someone’s contact info is updated']].map(x => `<label class="lbl" style="min-height:44px"><span class="grow">${x[1]}<br><span class="mute small">${x[2]}</span></span><input type="checkbox" class="sw" role="switch" data-auto="${x[0]}" ${C.set[x[0]] ? 'checked' : ''}></label>`).join('')}</div>` : ''}
     ${live.length ? `<div class="sec"><h2>Running</h2><div>${live.map(s => { const x = st(s), soon = Date.parse(s.starts_at) > Date.now();
       return li(s.name, [s.who, pplN(+x.people || 0), s.state === 'paused' ? 'Paused' : x.next_at ? (soon ? 'Starts ' : Date.parse(x.next_at) <= Date.now() ? 'Sending now' : 'Next email ') + (Date.parse(x.next_at) <= Date.now() ? '' : sendWhen(x.next_at)) : ''].filter(Boolean).join(' · '),
         `<button class="btn sm" data-act="cpause" data-id="${s.id}" data-v="${s.state === 'on' ? 'paused' : 'on'}">${s.state === 'on' ? 'Pause' : 'Resume'}</button><button class="btn sm" data-act="cstop" data-id="${s.id}" aria-label="Stop ${esc(s.name)}">Stop</button>`, {full:true}); }).join('')}</div></div>` : ''}
     <div class="sec" ${C.set.address && !C.editAddr ? '' : 'style="border:0"'}><h2>Results</h2><div>${done.map(s => { const x = st(s), form = s.steps.some(e => ['wish', 'survey', 'update'].includes(e.btn)), n = +x.quiet || 0, pc = Math.round(100 * x.answered / x.reached);
       return li(s.name, [fmtDate(dayOf(s.starts_at)), pplN(+x.reached), form ? x.answered + ' answered' : '', +x.optout ? x.optout + ' opted out' : '', +x.failed ? x.failed + ' did not go' : ''].filter(Boolean).join(' · '), form && n && campById(s.campaign_id) ? `<button class="btn sm" data-act="cnudge" data-id="${s.id}">Nudge ${n}</button>` : '', {full:true}) + (form ? `<div class="track" role="img" aria-label="${pc}% answered"><i style="width:${pc}%"></i></div>` : ''); }).join('') || '<p class="mute" style="margin:6px 0">Nothing sent yet. Once a campaign goes out, you see who answered here.</p>'}</div></div>
     ${C.set.address && !C.editAddr ? `<div class="sec" style="border:0">${li('Address on every email', C.set.address, '<button class="btn sm" data-act="caddr">Change</button>', {full:true})}</div>` : ''}`;
+  document.querySelectorAll('[data-auto]').forEach(b => b.onchange = async () => { const k = b.dataset.auto, on = b.checked, x = await sb.from('card_camp_settings').update({[k]:on}).eq('owner_id', S.user.id); if(x.error){ b.checked = !on; return toast(x.error.message); } C.set[k] = on; toast(on ? 'On' : 'Off'); });
   wireAddr();
 }
 function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), src:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, hol:new Set(), more:false, ...o}; }
@@ -1392,6 +1396,7 @@ function viewMake(){
       ${B.kind === 'series' ? `<h2>Who it’s for</h2><div class="chips">${LEVELS.concat(STAGES).map(k => `<button class="chip ${B.who.includes(k[0]) ? 'on' : ''}" aria-pressed="${B.who.includes(k[0])}" data-act="bwho" data-v="${k[0]}">${k[1]}</button>`).join('')}</div><span class="mute small">These come already picked when you send. You can change them each time.</span>` : ''}</div>
     ${B.steps.map((e, i) => `<div class="sec be" data-i="${i}"><div class="row"><h2 class="grow">${e.h ? holName(e.h) : 'Email ' + (i + 1)}</h2>${B.steps.length > 1 && !e.h ? `<button class="btn sm" data-act="bdel" data-i="${i}" aria-label="Remove email ${i + 1}">Remove</button>` : ''}</div>
       <div class="${e.h ? 'col' : 'bd'}">${e.h ? '' : `<label class="f">Send on day<input type="text" inputmode="numeric" maxlength="3" data-b="d" value="${esc(e.d)}"></label>`}<label class="f">Button<select data-b="btn"><option value="">No button</option>${Object.entries(MAILBTN).map(([k, n]) => `<option value="${k}" ${e.btn === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <label class="f">Graphic<select data-b="img"><option value="">None</option>${Object.entries(MAILART).map(x => `<option value="${x[0]}" ${e.img === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
       <label class="lbl" style="min-height:44px"><span class="grow">Show my photo</span><input type="checkbox" class="sw" role="switch" data-b="pic" ${e.pic ? 'checked' : ''}></label>
       <label class="f">Subject<input type="text" data-b="s" maxlength="150" value="${esc(e.s)}"></label><label class="f">Message<textarea data-b="t" rows="6" maxlength="5000">${esc(e.t)}</textarea></label>
       <button class="btn sm" data-act="bpv" data-i="${i}" aria-expanded="${B.pv === i}">${B.pv === i ? 'Hide preview' : 'Preview this email'}</button><div class="bp">${B.pv === i ? mailPv(e) : ''}</div></div>`).join('')}
@@ -1474,7 +1479,7 @@ const CRMACT = {
   csend1(b){ newSend({mode:'one', one:b.dataset.id}); openView('what'); },
   clook(b){ PV = {id:b.dataset.id, i:0}; openView('look'); }, caddr(){ C.editAddr = true; tabCamp(); $('#addrf input').focus(); },
   cday(b){ if(S.view === 'look') PV.i = +b.dataset.i; else W.i = +b.dataset.i; redraw(); },
-  cgo(b){ openView(b.dataset.v); }, cmode(b){ W.mode = b.dataset.v; S.q2 = ''; render(); }, cevery(){ W.every = !W.every; redraw(); }, cmore(){ W.more = true; redraw(); },
+  cgo(b){ openView(b.dataset.v); }, cmode(b){ W.mode = b.dataset.v; S.q2 = ''; render(); }, cevery(){ W.every = !W.every; W.agents = W.every; redraw(); }, cmore(){ W.more = true; redraw(); },
   cchip(b){ const s = W[b.dataset.k], v = b.dataset.v; s.has(v) ? s.delete(v) : s.add(v); redraw(); },
   cpick(b){ const id = b.dataset.id; if(W.mode === 'one') W.one = W.one === id ? null : id; else W.pick.has(id) ? W.pick.delete(id) : W.pick.add(id); const y = scrollY; pickList(); $('#cfoot').innerHTML = footBar(sift(), 'what', 'Next: pick the campaign'); scrollTo(0, y); },
   chol(b){ const i = +b.dataset.id; if(W.hol.has(i)) W.hol.delete(i); else W.hol.add(i); W.i = i; redraw(); },
@@ -1571,7 +1576,7 @@ async function contactSheet(id){
       <div class="two">${t('company', 'Company', 'text', 120)}${t('title', 'Title', 'text', 120)}</div>
       <div class="two"><label class="f">Stage<select name="stage">${STAGES.map(s => `<option value="${s[0]}" ${c.stage === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>
         <label class="f">Follow up on<input type="date" name="follow_up_on" value="${esc(c.follow_up_on || '')}"></label></div>
-      ${t('met_place', 'Where you met', 'text', 120)}
+      <div class="two">${t('met_place', 'Where you met', 'text', 120)}${t('birthday', 'Birthday', 'date', 10)}</div>
       <label class="f">Lead level<select name="level"><option value="">Not set</option>${LEVELS.map(l => `<option value="${l[0]}" ${(c.tags || []).includes(l[0]) ? 'selected' : ''}>${l[1]}</option>`).join('')}</select></label>
       <div class="col" style="gap:3px"><span class="mute" style="font-size:12px">Tags</span><div id="ctags" class="col tagp"></div></div>
       <label class="f">About<textarea name="note" maxlength="1000">${esc(c.note || '')}</textarea></label>
@@ -1583,7 +1588,7 @@ async function contactSheet(id){
   $('#cf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = $('#cerr');
     const row = {full_name:String(f.get('full_name')).trim(), phone:String(f.get('phone')).trim(), email:String(f.get('email')).trim().toLowerCase(), company:String(f.get('company')).trim(), title:String(f.get('title')).trim(),
-      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:[f.get('level'), ...(c.tags || []).filter(x => OLDCAMP.has(x)), ...tagsNow()].filter(Boolean), note:String(f.get('note')).trim(), is_new:false};
+      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), birthday:f.get('birthday') || null, tags:[f.get('level'), ...(c.tags || []).filter(x => OLDCAMP.has(x)), ...tagsNow()].filter(Boolean), note:String(f.get('note')).trim(), is_new:false};
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
     const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
@@ -1632,6 +1637,8 @@ function drawForms(){
   el.innerHTML = `<h2>To review (${open.length})</h2>${open.length ? open.map(formCard).join('') : '<span class="mute">Nothing waiting. Answers land here when a client sends a form.</span>'}${done.length ? `<h2>Done (${done.length})</h2>${done.slice(0, 50).map(formCard).join('')}` : ''}`;
 }
 async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
+const bdayOf = x => { const v = (x.data || {}).Birthday || ''; return /^(19|20)\d\d-\d\d-\d\d$/.test(v) && v <= dayOf(Date.now()) ? {birthday:v} : {}; };
+const homeStart = async id => { try{ const r = await sb.rpc('card_home_start', {p_contact:id}); if(r.error) console.warn(r.error.message); }catch{} }; // home updates start the next morning
 const FORMTAG = {'I have':'Veteran', 'My spouse or partner':'Veteran-household', 'Someone else':'Veteran-household'}; // tags, so they can be picked as a group. The kind of work is its own tag once it is in the list.
 const answersTo = (d, k) => String((d || {})[k] || '').split(', ');
 const vetTags = (x, old) => [...new Set([...old, ...answersTo(x.data, 'Served in the military').map(a => FORMTAG[a]).concat((x.data || {})['Kind of work']).filter(t => t && (Object.values(FORMTAG).includes(t) || C.jobs.includes(t)))])];
@@ -1703,16 +1710,16 @@ const ACT = {
   async formlink(b){ try{ await navigator.clipboard.writeText(formUrl(b.dataset.k)); toast('Link copied'); }catch{ toast('Copy failed. Open the form and copy its address.'); } },
   formdone(b){ formSave(b, x => formSet(x, {status:'done'}), 'Done'); },
   formapply(b){ formSave(b, async x => {
-    const p = {full_name:x.name}; if(x.email) p.email = x.email; if(x.phone) p.phone = x.phone;
+    const p = {full_name:x.name}; if(x.email) p.email = x.email; if(x.phone) p.phone = x.phone; Object.assign(p, bdayOf(x));
     const c = S.contacts.find(k => k.id === x.contact_id); if(c){ const t = vetTags(x, c.tags || []); if(t.length > (c.tags || []).length) p.tags = t; }
     need(await sb.from('card_contacts').update(p).eq('id', x.contact_id)); await addHouse(x.contact_id, x.data || {});
     if(Object.keys(x.data || {}).length) need(await sb.from('card_notes').insert({contact_id:x.contact_id, owner_id:S.user.id, body:formNote(x)}));
-    await formSet(x, {status:'done'});
+    await homeStart(x.contact_id); await formSet(x, {status:'done'});
   }, 'Contact updated'); },
   formadd(b){ formSave(b, async x => {
-    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual', tags:vetTags(x, [])}).select().single()); await formSet(x, {contact_id:c.id}); await addHouse(c.id, x.data || {});
+    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual', tags:vetTags(x, []), ...bdayOf(x)}).select().single()); await formSet(x, {contact_id:c.id}); await addHouse(c.id, x.data || {});
     need(await sb.from('card_notes').insert({contact_id:c.id, owner_id:S.user.id, body:formNote(x)}));
-    await formSet(x, {contact_id:c.id, status:'done'});
+    await homeStart(c.id); await formSet(x, {contact_id:c.id, status:'done'});
   }, 'Contact added'); },
   btsync(){ btSync(true); },
   async fdone(b){ const r = await sb.from('card_contacts').update({follow_up_on:null}).eq('id', b.dataset.id); if(r.error) return toast(r.error.message); const c = S.contacts.find(x => x.id === b.dataset.id); if(c) c.follow_up_on = null; toast('Done'); badge(); if(S.tab === 'today') tabToday(); else if(S.tab === 'cal') tabCal(); else tabCalls(); },
