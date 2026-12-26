@@ -68,6 +68,7 @@ const CHECK = [['name', 'Name', 'text', 'name', 120], ['phone', 'Cell', 'tel', '
 const checks = on => CHECK.map(([k, label, type, auto, max]) => { const box = t => `<input type="${type}" name="${k}" autocomplete="${auto}" maxlength="${max}" aria-label="${t}">`;
   return on[k] ? `<fieldset class="chk"><legend>${label}</legend><b>${esc(on[k])}</b><div class="opts"><label><input type="radio" name="ok_${k}" value="yes"><span>Still right</span></label><label><input type="radio" name="ok_${k}" value="no"><span>Change</span></label></div><div data-new="${k}" hidden>${box('New ' + label.toLowerCase())}</div></fieldset>`
     : `<label class="f">${label}${box(label)}</label>`; }).join('');
+let JOBS = []; // the short list kept in card_jobs
 const FORMS = {
   survey:{title:'How did I do?', lead:'Five questions, about two minutes. Be honest.', send:'Send my answers', done:'Thank you. I read every one of these.',
     body:() => pick('Score', '1. How did the whole process go? 10 is best.', ['1','2','3','4','5','6','7','8','9','10'], false, true)
@@ -80,7 +81,7 @@ const FORMS = {
     body:on => (on ? checks(on) : who()) + line('Mailing address', 'Mailing address', 'text', 'autocomplete="street-address"') + line('Birthday', 'Birthday (optional)', 'date', 'autocomplete="bday"')
       + pick('Best way to reach me', 'Best way to reach you', ['Call','Text','Email'])
       + pick('Served in the military', 'Has anyone in your home served in the military? Pick all that fit. (optional)', ['I have','My spouse or partner','Someone else','No'], true)
-      + pick('Kind of work', 'What kind of work do you do? (optional)', ['Tech or IT','Teacher or school staff','Something else'])
+      + (JOBS.length ? `<label class="f">What kind of work do you do? (optional)<select name="job_pick"><option value="">Choose…</option>${JOBS.map(o => `<option>${esc(o)}</option>`).join('')}<option value="+">Not listed, let me add it</option></select></label><div id="job" hidden>${line('job_own', 'Your line of work')}</div>` : line('job_own', 'What kind of work do you do? (optional)'))
       + `<label class="tick"><input type="checkbox" name="OK to text" value="Yes"><span id="oktext"></span></label>`
       + `<div class="chk">${pick('add_spouse', 'Want to add your spouse or partner? (optional)', ['Yes','No'])}<div id="sp" class="spbox" hidden>${line('Spouse or partner', 'Their name')}${line('Spouse cell', 'Their cell (optional)', 'tel')}${line('Spouse email', 'Their email (optional)', 'email')}</div></div>`},
   wish:{title:'Build your wish list', lead:'Tell me what you want, and homes that fit come to your inbox.', send:'Send my wish list', done:'Got it. I will get your search going and be in touch.',
@@ -100,6 +101,7 @@ async function start(){
   const F = FORMS[KIND]; if(!F) return say('Form not found', 'Check the link you were sent, or reply to the email it came in.');
   let c; try{ c = await rpc('card_public2', {p_slug: SLUG}); }catch(e){ return say('Could not load this form', e.message, true); }
   if(!c) return say('Form not found', 'Check the link you were sent, or reply to the email it came in.');
+  if(KIND === 'update') try{ JOBS = await rpc('card_job_list', {p_slug: SLUG}) || []; }catch{}
   let on = null; if(CODE) try{ on = await rpc('card_form_peek', {p_code: CODE}); }catch{} // a link that no longer works gets the blank form
   const ph = (c.items || []).find(i => i.card && i.grp === 'phone'), by = [c.name, c.title, c.company].filter(Boolean).join(' · ');
   document.title = F.title;
@@ -111,12 +113,14 @@ async function start(){
   if(ok) ok.textContent = `Optional: I agree to get texts about homes and real estate from ${[c.name, c.company].filter(Boolean).join(', ')} at the cell number above. Message and data rates may apply. Reply STOP to end them.`;
   document.getElementById('f').oninput = () => { document.getElementById('err').textContent = ''; };
   document.getElementById('f').onchange = e => {
+    if(e.target.name === 'job_pick'){ const x = document.getElementById('job'); x.hidden = e.target.value !== '+'; if(!x.hidden) x.querySelector('input').focus(); return; }
     if(e.target.name === 'add_spouse'){ const x = document.getElementById('sp'); x.hidden = e.target.value !== 'Yes'; if(!x.hidden) x.querySelector('input').focus(); return; }
     const m = /^ok_(\w+)$/.exec(e.target.name || ''); if(!m) return;
     const x = document.querySelector(`[data-new="${m[1]}"]`); x.hidden = e.target.value === 'yes'; if(!x.hidden) x.firstElementChild.focus(); };
   document.getElementById('f').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = document.getElementById('err'), b = document.getElementById('send'), d = {}; er.textContent = '';
-    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k) || k.startsWith('ok_') || k === 'add_spouse' || (k.startsWith('Spouse') && f.get('add_spouse') !== 'Yes')) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
+    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k) || k.startsWith('ok_') || k === 'add_spouse' || k.startsWith('job_') || (k.startsWith('Spouse') && f.get('add_spouse') !== 'Yes')) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
+    const job = String(f.get('job_pick') || '').trim(), own = String(f.get('job_own') || '').trim().slice(0, 60), work = !f.has('job_pick') || job === '+' ? own : job; if(work) d['Kind of work'] = work;
     if(d['Other areas']){ d.Areas = [d.Areas, d['Other areas']].filter(Boolean).join(', '); delete d['Other areas']; }
     const g = k => String(f.get(k) || '').trim(), keep = on ? CHECK.map(x => x[0]).filter(k => on[k] && f.get('ok_' + k) === 'yes') : [], has = k => keep.includes(k) || g(k);
     const skip = on && CHECK.find(([k]) => on[k] && !f.get('ok_' + k)), empty = on && CHECK.find(([k]) => on[k] && f.get('ok_' + k) === 'no' && !g(k));

@@ -202,7 +202,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 22;
+const BUILD = 23;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1205,19 +1205,19 @@ ${link ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0
 }
 const CARD_HOME = 'https://card.turnerjonesmgmt.com/';
 const LEVELKEY = {'tj-cold':'cold', 'tj-warm':'warm', 'tj-hot':'hot'};
-const emptyC = () => ({ok:false, camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0});
+const emptyC = () => ({ok:false, jobs:[], camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0});
 let C = emptyC(), W = null, B = null, PV = {id:null, i:0}; // C: what the database holds. W: the send being set up. B: the campaign being written.
 async function loadCrm(){
   const uid = S.user.id, soft = async q => { try{ const x = await q; return x.error ? null : x.data; }catch{ return null; } }, all = q => allRows(q).catch(() => null);
   const stale = Date.now() - C.mailAt > 3e5;
-  const [camps, sends, stats, set, outs, busy, deals, calls, mail] = await Promise.all([
+  const [camps, sends, stats, set, outs, busy, deals, calls, mail, jobs] = await Promise.all([
     soft(sb.from('card_campaigns').select('*').eq('owner_id', uid).order('sort').order('created_at')), soft(sb.from('card_sends').select('*').eq('owner_id', uid).order('created_at', {ascending:false}).limit(60)),
     soft(sb.rpc('card_send_stats')), soft(sb.from('card_camp_settings').select('*').eq('owner_id', uid).maybeSingle()), all(() => sb.from('card_optouts').select('email').eq('owner_id', uid).order('email')),
     all(() => sb.from('card_send_people').select('send_id,email').eq('owner_id', uid).eq('state', 'waiting').order('id')), soft(sb.from('card_deals').select('*').eq('owner_id', uid).order('created_at')),
     soft(sb.from('card_notes').select('contact_id,created_at').eq('owner_id', uid).like('body', 'Call: %').order('created_at', {ascending:false}).limit(1000)),
-    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null]);
+    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null, soft(sb.rpc('card_job_list', {p_slug: formSlug()}))]);
   if(!S.user) return;
-  C.ok = !!(camps && set);
+  C.ok = !!(camps && set); if(jobs) C.jobs = jobs;
   if(camps) C.camps = camps; if(sends) C.sends = sends; if(set) C.set = set; if(deals) C.deals = deals;
   if(stats) C.stats = Object.fromEntries((Array.isArray(stats) ? stats : []).map(x => [x.send_id, x]));
   if(outs) C.outs = new Set(outs.map(x => x.email));
@@ -1311,7 +1311,7 @@ function useCamp(c){ newSend({camp:c.id}); (c.who || []).forEach(k => (LEVELKEY[
 const chipSet = (k, list) => `<div class="chips">${list.map(v => `<button class="chip ${W[k].has(v[0]) ? 'on' : ''}" aria-pressed="${W[k].has(v[0])}" data-act="cchip" data-k="${k}" data-v="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>`;
 function countBy(fn){ const n = {}; S.contacts.forEach(c => fn(c).forEach(v => n[v] = (n[v] || 0) + 1)); return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]); }
 function viewWho(){
-  const r = sift(), tags = countBy(c => (c.tags || []).filter(t => !TJ.has(t))).slice(0, 20), srcs = W.mode === 'group' ? countBy(srcOf).slice(0, 16) : [], areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
+  const r = sift(), tags = countBy(c => (c.tags || []).filter(t => !TJ.has(t))).slice(0, 40), srcs = W.mode === 'group' ? countBy(srcOf).slice(0, 16) : [], areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
   $('#main').innerHTML = steps3(0) + `<div class="sec" style="border:0"><div class="seg" style="margin:0">${[['group', 'Group'], ['hand', 'Pick people'], ['one', 'One person']].map(m => `<button class="${W.mode === m[0] ? 'on' : ''}" aria-pressed="${W.mode === m[0]}" style="min-height:40px" data-act="cmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div></div>`
     + (W.mode === 'group' ? `<div class="sec" style="border:0"><button class="chip ${W.every ? 'on' : ''}" aria-pressed="${W.every}" data-act="cevery" style="align-self:flex-start">Everyone</button><h2>Lead level</h2>${chipSet('lv', LEVELS)}<h2>Stage</h2>${chipSet('st', STAGES)}
         ${tags.length ? `<h2>Tag</h2>${chipSet('tag', tags.map(t => [t, t]))}` : ''}${srcs.length ? `<h2>Came from</h2>${chipSet('src', srcs.map(t => [t, t]))}` : ''}<h2>Area</h2>${areas.length ? chipSet('area', show.map(a => [a, a])) + (areas.length > show.length ? `<button class="btn sm" data-act="cmore" style="align-self:flex-start">${areas.length - show.length} more areas</button>` : '') : '<span class="mute small">Areas show up here as BoldTrail hands them over.</span>'}
@@ -1604,9 +1604,9 @@ function drawForms(){
   el.innerHTML = `<h2>To review (${open.length})</h2>${open.length ? open.map(formCard).join('') : '<span class="mute">Nothing waiting. Answers land here when a client sends a form.</span>'}${done.length ? `<h2>Done (${done.length})</h2>${done.slice(0, 50).map(formCard).join('')}` : ''}`;
 }
 async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
-const FORMTAG = {'I have':'Veteran', 'My spouse or partner':'Veteran-household', 'Someone else':'Veteran-household', 'Tech or IT':'Tech', 'Teacher or school staff':'Teacher'}; // tags, so they can be picked as a group
+const FORMTAG = {'I have':'Veteran', 'My spouse or partner':'Veteran-household', 'Someone else':'Veteran-household'}; // tags, so they can be picked as a group. The kind of work is its own tag once it is in the list.
 const answersTo = (d, k) => String((d || {})[k] || '').split(', ');
-const vetTags = (x, old) => [...new Set([...old, ...answersTo(x.data, 'Served in the military').concat(answersTo(x.data, 'Kind of work')).map(a => FORMTAG[a]).filter(Boolean)])];
+const vetTags = (x, old) => [...new Set([...old, ...answersTo(x.data, 'Served in the military').map(a => FORMTAG[a]).concat((x.data || {})['Kind of work']).filter(t => t && (Object.values(FORMTAG).includes(t) || C.jobs.includes(t)))])];
 const addHouse = async (id, d) => { if(d['Spouse or partner']) need(await sb.rpc('card_household_add', {p_contact:id, p_name:d['Spouse or partner'], p_email:d['Spouse email'] || '', p_phone:d['Spouse cell'] || '', p_tag:answersTo(d, 'Served in the military').includes('My spouse or partner') ? 'Veteran' : ''})); };
 const formNote = x => (FORMS[x.kind] + Object.entries(x.data || {}).map(a => `\n${a[0]}: ${a[1]}`).join('')).slice(0, 1000);
 async function formSave(b, fn, msg){
