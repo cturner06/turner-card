@@ -34,6 +34,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn:disabled{opacity:.55;cursor:default}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.tagp{gap:6px}.tagp .row[hidden]{display:none}.own .tagp button.chip{min-height:36px;padding:0 12px}.own .tagp select{min-height:44px;font-size:16px}
 .col{display:flex;flex-direction:column;gap:8px}
 label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
 input[type=text],input[type=email],input[type=password],input[type=tel],input[type=search],input[type=date],select,textarea{width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 10px;color:var(--text)}
@@ -202,7 +203,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 23;
+const BUILD = 24;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -888,6 +889,30 @@ function drawActivity(){
     + (S.af !== 'count' && !list.length ? '<p class="mute" style="margin:8px 0">Nothing yet. New leads, forms and client visits land here.</p>' : '');
 }
 
+/* ---------------- tags: picked from a dropdown, never typed from memory ---------------- */
+const TAGNAME = {'Veteran-household':'Veteran in the home'}, tagName = t => TAGNAME[t] || t;
+const myTags = c => (c.tags || []).filter(t => !TJ.has(t));
+function tagGroups(){ // your groups, the profession list, then anything else already on somebody
+  const known = ['Veteran', 'Veteran-household', ...C.jobs], more = [...new Set(S.contacts.flatMap(myTags))].filter(t => !known.includes(t)).sort((a, b) => a.localeCompare(b));
+  return [['Military', known.slice(0, 2)], ['Kind of work', C.jobs], ['Others you use', more]].filter(g => g[1].length);
+}
+const tagOpts = (first, on, end = '', n) => `<option value="">${first}</option>${tagGroups().map(g => [g[0], g[1].filter(t => !on.includes(t))]).filter(g => g[1].length).map(g => `<optgroup label="${g[0]}">${g[1].map(t => `<option value="${esc(t)}">${esc(tagName(t))}${n ? ` (${n(t)})` : ''}</option>`).join('')}</optgroup>`).join('')}${end}`;
+const cleanTag = v => { const t = String(v).replace(/[,#<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40), all = tagGroups().flatMap(g => g[1]); return all.find(x => [x, tagName(x)].some(y => y.toLowerCase() === t.toLowerCase())) || (TJ.has(t.toLowerCase()) ? '' : t); };
+function tagBox(el, tags, onchange){ // tags: the list being edited, changed in place
+  const draw = () => {
+    el.innerHTML = `${tags.length ? `<div class="chips">${tags.map(t => `<button type="button" class="chip on" data-off="${esc(t)}" aria-label="Take off ${esc(tagName(t))}">${esc(tagName(t))} ×</button>`).join('')}</div>` : ''}
+      <select aria-label="Add a tag">${tagOpts('Add a tag', tags, '<option value="+">Not listed, let me add it</option>')}</select>
+      <div class="row" hidden><input type="text" class="grow" maxlength="40" placeholder="New tag" aria-label="New tag"><button type="button" class="btn sm" data-new>Add</button></div>`;
+    const sel = el.querySelector('select'), row = el.querySelector('.row'), own = row.querySelector('input');
+    sel.onchange = () => { if(sel.value === '+'){ row.hidden = false; own.focus(); } else if(sel.value) add(sel.value); };
+    own.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); add(cleanTag(own.value)); } };
+  };
+  const add = t => { if(!t || tags.includes(t)) return; if(tags.length >= 12) return toast('12 tags is the most one person can have'); tags.push(t); draw(); if(onchange) onchange(tagName(t) + ' added'); };
+  el.onclick = e => { const b = e.target.closest('button'); if(!b) return; if('new' in b.dataset) return add(cleanTag(el.querySelector('input').value)); tags.splice(tags.indexOf(b.dataset.off), 1); draw(); if(onchange) onchange(tagName(b.dataset.off) + ' taken off'); };
+  draw();
+  return () => { const own = el.querySelector('input'); if(own.value.trim()) add(cleanTag(own.value)); return tags; }; // picks up a new tag typed but not added
+}
+
 /* ---------------- one person ---------------- */
 function personPage(c){
   const no = whyNot(c), has = t => (c.tags || []).includes(t), p = S.ports.find(x => x.contact_id === c.id), t = dayOf(Date.now()), home = c.household ? S.contacts.filter(k => k.household === c.household && k.id !== c.id) : [];
@@ -898,12 +923,14 @@ function personPage(c){
       ${C.ok ? `<button class="btn pri" style="min-height:44px" data-act="csend1" data-id="${c.id}" ${no ? 'disabled' : ''}>Send a campaign</button>${no ? `<span class="mute small">${esc(NO[no])}, so a campaign can’t go to them.</span>` : ''}` : ''}</div>
     <div class="sec"><h2>Lead level</h2><div class="chips">${LEVELS.map(l => `<button class="chip big ${has(l[0]) ? 'on' : ''}" aria-pressed="${has(l[0])}" data-act="setlevel" data-k="${l[0]}">${l[1]}</button>`).join('')}</div>
       ${S.ask && !no && C.ok ? `<div class="ask crmv"><b>Send the ${esc(LEVELS.find(l => l[0] === S.ask)[1])} email to ${esc(firstOf(c))}?</b><span class="mute small">“${esc((C.camps.find(k => k.key === LEVELKEY[S.ask]) || {steps:[{s:''}]}).steps[0].s)}”</span>${C.set.address ? '' : '<span class="small err">Add your mailing address on Campaigns first.</span>'}<div class="two"><button class="btn sm" data-act="lvno">Not now</button><button class="btn sm pri" data-act="lvyes" ${C.set.address ? '' : 'disabled'}>Send it</button></div></div>` : ''}</div>
+    <div class="sec"><h2>Tags</h2><div id="ptags" class="col tagp"></div></div>
     <div class="sec"><h2>Follow up</h2><div class="row wrap"><input type="date" id="pfu" value="${esc(c.follow_up_on || '')}" aria-label="Follow up on" style="width:auto">${[['Tomorrow',1],['3 days',3],['1 week',7]].map(x => `<button class="btn sm" data-act="setfu" data-d="${plus(x[1])}">${x[0]}</button>`).join('')}${c.follow_up_on ? '<button class="btn sm" data-act="setfu" data-d="">Clear</button>' : ''}</div>
       ${S.boss ? li('Client portal', p ? (p.active ? (p.level === 'invited' ? 'Invited' : 'Monthly report only') : 'Shut off') + (p.last_seen_at ? ', last opened ' + ago(p.last_seen_at) : ', has not opened it') : 'No access yet', `<a class="btn sm ${p ? '' : 'pri'}" href="portal.html?contact=${esc(c.id)}">${p ? 'Open' : 'Invite'}</a>`) : ''}</div>
     <div class="sec"><h2>Household</h2>${home.length ? `<div>${home.map(k => li(k.full_name, [k.phone, k.email].filter(Boolean).join(' · ') || 'No contact info yet', `<button class="btn sm" data-act="hdel" data-id="${k.id}" aria-label="Remove ${esc(k.full_name)} from this household">Remove</button>`, {act:'open', id:k.id, tag:lvTag(k)})).join('')}</div>` : ''}<button class="btn sm" data-act="hadd" style="align-self:flex-start">Add ${home.length ? 'someone else' : 'a spouse or partner'}</button></div>
     <div class="sec" style="border:0"><h2>History</h2><form class="row" id="pnf"><input type="text" id="pnote" class="grow" maxlength="1000" placeholder="Add a note (call, showing, next step)" aria-label="Note"><button class="btn sm">Add</button></form>
       ${c.note ? `<div class="small"><span class="mute">About</span> ${esc(c.note)}</div>` : ''}${Object.entries(c.answers || {}).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}
       <div id="phist"><span class="mute small">Loading…</span></div></div>`;
+  const pt = myTags(c); tagBox($('#ptags'), pt, msg => savePerson(c, {tags:(c.tags || []).filter(x => TJ.has(x)).concat(pt)}, msg));
   $('#pfu').onchange = e => { if(!e.target.value || e.target.value > '2000') savePerson(c, {follow_up_on: e.target.value || null}, 'Follow-up saved'); };
   $('#pnf').onsubmit = async e => {
     e.preventDefault(); const b = $('#pnote'), v = b.value.trim(), go = e.target.querySelector('button'); if(!v || go.disabled) return; go.disabled = true;
@@ -1260,7 +1287,7 @@ function sift(){
   });
   r.go.sort((a, b) => a.full_name.localeCompare(b.full_name)); r.skipped = Object.values(r.out).reduce((n, x) => n + x.length, 0); return r;
 }
-const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, W.src, W.area].some(s => s.size) ? 'Everyone' : [...[...W.lv].map(k => LEVELS.find(l => l[0] === k)[1]), ...[...W.st].map(stageName), ...W.tag, ...W.src, ...W.area].join(', ');
+const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, W.src, W.area].some(s => s.size) ? 'Everyone' : [...[...W.lv].map(k => LEVELS.find(l => l[0] === k)[1]), ...[...W.st].map(stageName), ...[...W.tag].map(tagName), ...W.src, ...W.area].join(', ');
 const steps3 = n => `<div class="steps">${['Who', 'What', 'Check'].map((t, i) => `<span class="${i === n ? 'on' : i < n ? 'ok' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}</span>`).join('')}</div>`;
 const mailOpts = first => ({first, form: CARD_HOME + 'form.html?u=' + formSlug() + '&f=', address: C.set.address || '[Your mailing address goes here]', stop: CARD_HOME + 'stop.html'});
 const mailPv = (e, first = 'Jordan') => `<div class="inbox"><i>CT</i><div><b>Chris Turner</b><span>${esc(mailFill(e.s, first) || 'No subject yet')}</span></div></div><div class="mailpv" aria-label="Email preview">${mailHtml({...e, s:e.s || 'No subject yet', t:e.t || 'Your message shows here.'}, mailOpts(first))}</div>`;
@@ -1311,13 +1338,14 @@ function useCamp(c){ newSend({camp:c.id}); (c.who || []).forEach(k => (LEVELKEY[
 const chipSet = (k, list) => `<div class="chips">${list.map(v => `<button class="chip ${W[k].has(v[0]) ? 'on' : ''}" aria-pressed="${W[k].has(v[0])}" data-act="cchip" data-k="${k}" data-v="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>`;
 function countBy(fn){ const n = {}; S.contacts.forEach(c => fn(c).forEach(v => n[v] = (n[v] || 0) + 1)); return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]); }
 function viewWho(){
-  const r = sift(), tags = countBy(c => (c.tags || []).filter(t => !TJ.has(t))).slice(0, 40), srcs = W.mode === 'group' ? countBy(srcOf).slice(0, 16) : [], areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
+  const r = sift(), on = [...W.tag], srcs = W.mode === 'group' ? countBy(srcOf).slice(0, 16) : [], areas = W.mode === 'group' ? countBy(areasOf) : [], show = W.more ? areas : areas.filter((a, i) => i < 10 || W.area.has(a));
   $('#main').innerHTML = steps3(0) + `<div class="sec" style="border:0"><div class="seg" style="margin:0">${[['group', 'Group'], ['hand', 'Pick people'], ['one', 'One person']].map(m => `<button class="${W.mode === m[0] ? 'on' : ''}" aria-pressed="${W.mode === m[0]}" style="min-height:40px" data-act="cmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div></div>`
     + (W.mode === 'group' ? `<div class="sec" style="border:0"><button class="chip ${W.every ? 'on' : ''}" aria-pressed="${W.every}" data-act="cevery" style="align-self:flex-start">Everyone</button><h2>Lead level</h2>${chipSet('lv', LEVELS)}<h2>Stage</h2>${chipSet('st', STAGES)}
-        ${tags.length ? `<h2>Tag</h2>${chipSet('tag', tags.map(t => [t, t]))}` : ''}${srcs.length ? `<h2>Came from</h2>${chipSet('src', srcs.map(t => [t, t]))}` : ''}<h2>Area</h2>${areas.length ? chipSet('area', show.map(a => [a, a])) + (areas.length > show.length ? `<button class="btn sm" data-act="cmore" style="align-self:flex-start">${areas.length - show.length} more areas</button>` : '') : '<span class="mute small">Areas show up here as BoldTrail hands them over.</span>'}
+        <h2>Tag</h2>${on.length ? chipSet('tag', on.map(t => [t, tagName(t) + ' ×'])) : ''}<label class="f"><select id="ctag" aria-label="Pick a tag">${tagOpts(on.length ? 'Add another tag' : 'Pick a tag', on, '', t => S.contacts.filter(c => (c.tags || []).includes(t)).length)}</select></label>${srcs.length ? `<h2>Came from</h2>${chipSet('src', srcs.map(t => [t, t]))}` : ''}<h2>Area</h2>${areas.length ? chipSet('area', show.map(a => [a, a])) + (areas.length > show.length ? `<button class="btn sm" data-act="cmore" style="align-self:flex-start">${areas.length - show.length} more areas</button>` : '') : '<span class="mute small">Areas show up here as BoldTrail hands them over.</span>'}
         <label class="lbl" style="min-height:44px"><span class="grow">Include other agents</span><input type="checkbox" class="sw" role="switch" id="cagents" ${W.agents ? 'checked' : ''}></label></div>`
       : `<div class="sec" style="border:0"><input type="search" id="cq" placeholder="Search names" aria-label="Search names" value="${esc(S.q2 || '')}"><div id="cpl"></div></div>`)
     + `<div id="cfoot">${footBar(r, 'what', 'Next: pick the campaign')}</div>`;
+  if($('#ctag')) $('#ctag').onchange = e => { if(e.target.value){ W.tag.add(e.target.value); redraw(); } };
   if($('#cagents')) $('#cagents').onchange = e => { W.agents = e.target.checked; redraw(); };
   pickList();
 }
@@ -1545,17 +1573,17 @@ async function contactSheet(id){
         <label class="f">Follow up on<input type="date" name="follow_up_on" value="${esc(c.follow_up_on || '')}"></label></div>
       ${t('met_place', 'Where you met', 'text', 120)}
       <label class="f">Lead level<select name="level"><option value="">Not set</option>${LEVELS.map(l => `<option value="${l[0]}" ${(c.tags || []).includes(l[0]) ? 'selected' : ''}>${l[1]}</option>`).join('')}</select></label>
-      <label class="f">Other tags (comma separated)<input type="text" name="tags" value="${esc((c.tags || []).filter(x => !TJ.has(x)).join(', '))}" maxlength="200"></label>
+      <div class="col" style="gap:3px"><span class="mute" style="font-size:12px">Tags</span><div id="ctags" class="col tagp"></div></div>
       <label class="f">About<textarea name="note" maxlength="1000">${esc(c.note || '')}</textarea></label>
       <div class="err" id="cerr" role="alert"></div>
       <div class="two">${isNew ? '<span></span>' : '<button type="button" class="btn danger" id="cdel">Delete</button>'}<button class="btn pri" id="csave">Save</button></div>
     </form>
     ${isNew ? '' : `<h2>Notes</h2><div class="row"><input type="text" id="nbody" placeholder="Add a note (call, showing, next step)" maxlength="1000" class="grow"><button class="btn sm" id="nadd">Add</button></div><div class="col" id="nlist"><span class="mute small">Loading…</span></div>`}`);
-  $('#cclose').onclick = closeSheet;
+  $('#cclose').onclick = closeSheet; const tagsNow = tagBox($('#ctags'), myTags(c));
   $('#cf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = $('#cerr');
     const row = {full_name:String(f.get('full_name')).trim(), phone:String(f.get('phone')).trim(), email:String(f.get('email')).trim().toLowerCase(), company:String(f.get('company')).trim(), title:String(f.get('title')).trim(),
-      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:[f.get('level'), ...(c.tags || []).filter(x => OLDCAMP.has(x)), ...String(f.get('tags')).split(',').map(s => s.trim()).filter(s => s && !TJ.has(s)).slice(0, 12)].filter(Boolean), note:String(f.get('note')).trim(), is_new:false};
+      stage:f.get('stage'), follow_up_on:f.get('follow_up_on') || null, met_place:String(f.get('met_place')).trim(), tags:[f.get('level'), ...(c.tags || []).filter(x => OLDCAMP.has(x)), ...tagsNow()].filter(Boolean), note:String(f.get('note')).trim(), is_new:false};
     if(!row.full_name){ er.textContent = 'A name is required.'; return; }
     const r = isNew ? await sb.from('card_contacts').insert({...row, owner_id:S.user.id, card_id:cur().id, source:'manual'}) : await sb.from('card_contacts').update(row).eq('id', id);
     if(r.error){ er.textContent = r.error.message; return; }
