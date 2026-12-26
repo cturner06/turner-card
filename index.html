@@ -194,6 +194,19 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .inbox{display:flex;gap:10px;align-items:center;background:#fff;color:#1c1c1c;border-radius:10px 10px 0 0;padding:10px 12px;margin-bottom:-6px;font-size:13px}.inbox i{width:36px;height:36px;flex:none;border-radius:50%;background:#14514A;color:#fff;font:700 13px/36px Inter,sans-serif;text-align:center}.inbox div{min-width:0}.inbox b,.inbox span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inbox span{color:#555}
 .mailpv{border-radius:0 0 10px 10px;overflow:hidden;pointer-events:none;overflow-wrap:anywhere}
 .bd{display:grid;grid-template-columns:96px 1fr;gap:8px}.opt:focus-visible,.crmv button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* build 30: Help page and Show me guided setups */
+.htop{display:flex;gap:4px;flex-shrink:0}.htop button{min-width:28px;height:28px;padding:0 8px;border-radius:99px;border:1px solid var(--acc);background:none;color:var(--acc);font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}.htop.slim .w{display:none}
+.hv select,.hv input[type=search]{min-height:44px!important;font-size:16px!important}
+.hv .btn{min-height:44px}.hv .chip{min-height:38px!important;padding:0 12px!important}
+.hv h3{margin:14px 0 4px;font-size:15px;scroll-margin-top:12px}.hv h3.hl{color:var(--acc)}.hv ol,.hv ul{margin:0;padding-left:22px}.hv li,.hv p{font-size:14px;line-height:1.5;margin:0 0 4px}
+#sheet details{border-bottom:1px solid var(--chip)}#sheet summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--acc);cursor:pointer}#sheet .smrow{display:block;width:100%;min-height:48px;padding:6px 4px;border:0;background:none;text-align:left;cursor:pointer}.smrow b,.smrow span{display:block}
+.tshade{position:fixed;z-index:90;background:rgba(0,0,0,.62)}.tshade.tfull{inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.tblock{position:fixed;z-index:91}.tring{position:fixed;z-index:91;pointer-events:none;border-radius:12px;box-shadow:0 0 0 3px #F2B61D,0 0 0 7px rgba(242,182,29,.35)}
+.tbubble{position:fixed;z-index:92;width:min(340px,calc(100vw - 16px));padding:12px 14px;border-radius:12px;background:#fff;color:#1D1D1D;box-shadow:0 8px 28px rgba(0,0,0,.5),inset 0 0 0 2px #F2B61D}
+.tbubble.big{position:static;max-height:90vh;overflow:auto;padding:18px}.tbubble h3{margin:0 0 8px;font-size:20px}.tbubble .tstep{font-size:12px;font-weight:700;color:#5E5E5E;margin:0 0 4px}
+.tbubble p{margin:0 0 10px;font-size:16px;font-weight:600;line-height:1.35}.tbubble.big p{font-weight:400}.tbtns{display:flex;justify-content:flex-end;gap:8px}
+.tbtn{min-height:44px;padding:8px 14px;border:0;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#EAE4DA;color:#1D1D1D}.tbtn.go{background:#0F1620;color:#fff}.tbtn[hidden]{display:none}.touring #toast{z-index:95}
+@media (prefers-reduced-motion:no-preference){.tring{animation:tpulse 1.4s ease-in-out infinite}@keyframes tpulse{50%{box-shadow:0 0 0 3px #F2B61D,0 0 0 12px rgba(242,182,29,.12)}}}
 </style>
 </head>
 <body>
@@ -203,7 +216,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 29;
+const BUILD = 30;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -669,7 +682,7 @@ async function start(){
 /* build 16: five screens at the bottom. The card pages (CARDTABS) live under Control. */
 const CARDTABS = [['home','My card'], ['info','My info'], ['cards','Cards'], ['setup','Setup'], ['design','Design']];
 const NAV = [['today','Today'], ['crm','CRM'], ['clients','Clients'], ['cal','Calendar'], ['control','Control']];
-const TABS = CARDTABS.concat(NAV);
+const TABS = CARDTABS.concat(NAV, [['help','Help']]);
 const NAVICON = {today:'today', crm:'people', clients:'clients', cal:'booking', control:'control'};
 
 /* ---------------- tab: my info ---------------- */
@@ -791,7 +804,7 @@ function render(){
   app.innerHTML = `
     <div class="top">${who || (S.view && S.view !== 'sent') ? '<button class="btn sm" data-act="back" aria-label="Back">‹</button>' : ''}<h1 class="ell">${esc(who ? who.full_name : S.view ? viewTitle() : S.tab === 'home' ? primary().name : TABS.find(t => t[0] === S.tab)[1])}</h1>${S.tab === 'home' ? `<span class="st ${primary().published ? 'closed' : 'network'}">${primary().published ? 'Live' : 'Draft'}</span>` : ''}<span class="grow"></span>
       ${who ? '<button class="btn sm" data-act="editperson">Edit</button>' : ''}
-      ${S.tab === 'today' ? `<span class="mute small">${new Date().toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'})}</span>` : ''}
+      ${S.tab === 'today' ? `<span class="mute small">${new Date().toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})}</span>` : ''}
       ${S.tab === 'today' ? '<button class="btn sm pri" data-act="addcontact">Add</button>' : ''}
       ${S.tab === 'clients' && S.boss ? '<a class="btn sm pri" href="portal.html">Add client</a>' : ''}
       ${S.tab === 'cal' && S.boss ? '<button class="btn sm pri" data-act="adddate">Add date</button>' : ''}
@@ -799,11 +812,11 @@ function render(){
       ${perCard ? `<select id="pick" aria-label="Card being edited">${S.cards.map(c => `<option value="${c.id}" ${c.id === S.cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
       ${S.tab === 'design' ? '<button class="btn sm" data-act="preview">Preview</button>' : ''}
       ${S.tab === 'cards' ? '<button class="btn sm pri" data-act="newcard">New card</button>' : ''}
-      ${S.tab === 'info' || perCard ? '<button class="btn sm pri" data-act="save">Save</button>' : ''}</div>
+      ${S.tab === 'info' || perCard ? '<button class="btn sm pri" data-act="save">Save</button>' : ''}${S.tab === 'help' ? '' : helpTop(card || who || S.view)}</div>
     ${card ? `<div class="seg">${CARDTABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>` : ''}
     <div class="main" id="main"></div>
     <nav class="nav" aria-label="Main"><div>${NAV.map(t => { const on = S.tab === t[0] || (card && t[0] === 'control'); return `<button data-act="tab" data-tab="${t[0]}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${svg(NAVICON[t[0]])}${t[1]}${t[0] === 'today' ? '<i id="nbadge" hidden></i>' : ''}</button>`; }).join('')}</div></nav>`;
-  ({home:tabHome, info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:who ? () => personPage(who) : tabCrm, today:tabToday, clients:tabClients, cal:tabCal, control:tabControl})[S.tab]();
+  ({home:tabHome, info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:who ? () => personPage(who) : tabCrm, today:tabToday, clients:tabClients, cal:tabCal, control:tabControl, help:tabHelp})[S.tab]();
   badge();
 }
 
@@ -1703,6 +1716,226 @@ async function tabInsights(){
     <h2>Contacts by source</h2>${src.map(s => kv(s[0], s[1], Math.max(1, S.contacts.length))).join('')}`;
 }
 
+/* =====================================================================
+   HELP AND SHOW ME (build 30)
+   Same idea as Game Town Square: a Help page (search, hot topics, written guides) and guided setups on the real screens.
+   One item is lit at a time and the rest of the screen is blocked. When a screen changes, change its guide and its setup too.
+   A guided setup never sends to a client: every button that would is look-only.
+   ===================================================================== */
+const GUIDES = [
+  {id:'card', title:'Your card', intro:'What people see, and how you hand it out.', s:[
+    ['Share your card', 1, ['On Today, tap Share.', 'Your intro and link are already written. Pick Messages, pick the person, and send.', 'In person, tap the QR code on Today and let them point their camera at it.', 'When they send you their info, they land in CRM as a new person.']],
+    ['Change your info', 1, ['Control, then My cards, then My info.', 'Change your name, bio, phones, emails or links.', 'The button beside each line picks which cards show it.', 'Tap Save. Nothing changes until you do.']],
+    ['Change how it looks', 1, ['Control, then My cards, then Design.', 'Tap Banner, Photo or Logo at the top to swap pictures.', 'Tap the choices below and watch the top change.', 'Tap Save to keep it.']],
+    ['More than one card', 0, ['Cards lists them all. New card adds one, up to 12.', 'The starred card is your active card. It’s the one on Today.', 'Live means people can open it. Turn Live off on Setup to hide it.']],
+    ['Put it on an NFC tag, email signature or Wallet', 1, ['Control, then My cards, then Setup.', 'Tap NFC, Signature or Wallet under the card address, and follow what it shows.']],
+    ['Ask visitors for their info', 0, ['On Setup, Contact request has three choices.', 'Required: they must send their info before seeing the card.', 'Optional: they’re asked once and can skip.', 'Off: they’re never asked.']]]},
+  {id:'people', title:'People', intro:'Everyone you know, and what to do next with each one.', s:[
+    ['Add a person', 1, ['Tap Add on Today or in CRM.', 'Type their name, then a cell or email. Campaigns need an email.', 'Pick a stage and a lead level if you know them.', 'Tap Save. If your card is a Real estate card, they go to BoldTrail too.']],
+    ['Find someone', 0, ['In CRM, search by name, phone, company, tag or note.', 'Or tap a stage, like Active or Past client, to see just those.']],
+    ['Cold, Warm and Hot', 0, ['Open the person and tap a level. It saves right away.', 'It then offers to send the matching email. Nothing goes until you tap Send it.', 'Hot and Warm people show up on your call list.']],
+    ['Follow-ups', 1, ['Open the person.', 'Under Follow up, tap Tomorrow, 3 days, 1 week, or pick a date.', 'It shows on the Calendar now, and on Today when it’s due.', 'Tap Done when you’ve handled it.']],
+    ['Tags', 0, ['Pick tags from the dropdown on the person’s page. Tap one to take it off.', 'Not in the list? Pick “Not listed, let me add it”.', 'You can send a campaign to everyone with a tag, like Veteran or Technology.']],
+    ['Households', 1, ['Open the person and scroll to Household.', 'Tap Add a spouse or partner.', 'If they’re already in your contacts, use the same email or cell and the two get linked.']]]},
+  {id:'camp', title:'Campaigns and texts', intro:'Emails and texts to a group or to one person. A campaign or a text only goes out after you tap its Send button twice.', s:[
+    ['Send a campaign', 1, ['CRM, then Campaigns, then Send a campaign.', 'Who: pick a level, stage or tag, check off people by name, or pick one person.', 'What: pick the campaign and read what they get.', 'Check: see how many get it and who’s left out. Pick when it goes.', 'Tap Send, then tap again to confirm.']],
+    ['Test it on yourself first', 1, ['Tap Preview on any campaign.', 'Tap Send me this one as a test. It goes to your own inbox only.']],
+    ['Write your own campaign', 1, ['CRM, then Campaigns, then Create a campaign.', 'Name it, or start from a copy of one you have.', 'Write the subject and message. Add a button or graphic if you want.', 'Tap Save campaign. Saving doesn’t send anything.']],
+    ['Who gets left out', 0, ['Anyone with no email, anyone who opted out, and anyone not in BoldTrail yet.', 'Other agents, unless you turn on Include other agents.', 'People already getting that same campaign.']],
+    ['When emails go out', 0, ['Between 8 AM and 8 PM Central. Send at night and they start at 8 AM.', 'About 15 a minute, so a big list takes a while.']],
+    ['Pause, stop or nudge', 0, ['Under Running, tap Pause to hold a campaign, or Stop to end it.', 'Under Results, Nudge sends one reminder to the people who never answered your form.']],
+    ['Birthdays and home updates', 0, ['These go by themselves. The switches are under Goes on its own.', 'Birthday emails go at 9 AM if there’s a birthday on file.', 'Home updates start the morning after someone’s contact info is updated.']],
+    ['Send a text', 1, ['CRM, then Campaigns, then Send a text.', 'Change the message if you want. 220 characters is the most.', 'Tap Text me a test to see it on your phone.', 'Check who gets it, then tap the Text button twice.']],
+    ['Who can get a text', 0, ['Only people whose update form says OK to text. Never other agents.', 'One text a day each, 9 AM to 8 PM Central.', 'Replies don’t show in this app. Look for them in BoldTrail.']]]},
+  {id:'leads', title:'Calls, deals and forms', intro:'The daily work: who to call, who’s under contract, and what clients sent back.', s:[
+    ['Work your call list', 1, ['CRM, then Calls.', 'Tap the phone to call.', 'Then tap how it went. Talked brings them back in 7 days, Voicemail in 2, Not now in 30.']],
+    ['Who’s on the call list', 0, ['Hot and Warm people with no follow-up set, and anyone whose follow-up is due.', 'They need a phone number on file.']],
+    ['Add a deal', 1, ['CRM, then Deals, then Add a deal.', 'Type the client’s name and pick them.', 'Add the address, inspection and closing dates, then Save. They move to Contract.']],
+    ['When a deal closes', 1, ['Tap Closed on the deal.', 'Leave the boxes checked to send the survey the next morning and a home anniversary email every year.', 'Tap Save. They move to Past client.']],
+    ['Send a form', 1, ['CRM, then Forms.', 'Tap Copy link on Home wish list, Contact update or Survey.', 'Paste it in a text or email.']],
+    ['Review what came back', 1, ['New answers show on Today under Needs you.', 'Tap Review to see what changed.', 'Tap Update contact to save it to that person, or Ignore to leave them as they are.']],
+    ['Numbers', 0, ['CRM, then Numbers, shows card views, saves, taps and website visits.', 'Switch between 7, 30 and 90 days.']]]},
+  {id:'client', title:'Clients, calendar and alerts', intro:'The client portal, dates clients see, and what buzzes your phone.', s:[
+    ['Give a client a login', 1, ['Clients, then Add client.', 'Tap Add a client and find them in your contacts, or type their name and email.', 'Pick what they get. Invited adds chat, homes, calendar and resources.', 'Tap Add client, then Email it to send their sign-in link, or Get link to text.']],
+    ['Put a date on a client’s calendar', 1, ['Calendar, then Add date.', 'Pick the client, the type, and when.', 'Tap Save. The client sees it on their calendar.', 'For a reminder only you see, set a follow-up on the person instead.']],
+    ['Monthly reports and resources', 1, ['Clients, then Manage.', 'Add a report for an area, or share a file or link.']],
+    ['Phone alerts', 1, ['Control, at the top.', 'Turn on Alerts on this phone, and allow notifications when it asks.', 'Pick what buzzes: new leads and forms, clients opening the portal, or the 7 AM morning list.']],
+    ['BoldTrail sync', 0, ['It runs by itself. Control shows the last run, and Sync now runs it again.', 'Deleting someone here doesn’t delete them in BoldTrail.']]]}
+];
+const HOTTOPICS = ['card:0', 'people:0', 'camp:0', 'camp:7', 'leads:5', 'client:0'];
+
+/* ---- guided setups ----
+   say: what to do. find: the item to light. area: a bigger box that stays usable, like a whole form. done: true once the step is finished; without it, the step ends when the next item shows up.
+   look: look-only, the item can't be pressed and Next moves on. next: they can use the item, and Next moves on when they're ready. free: an open area where they choose what to tap.
+   skip: leave the step out. tapped / tick: run on the tap / on every check. */
+const tShown = el => !!el && el.getClientRects().length > 0;
+const tq = s => [...document.querySelectorAll(s)].find(tShown) || null;
+const tSec = t => [...document.querySelectorAll('#main .sec')].find(x => tShown(x) && [...x.querySelectorAll('h2')].some(k => k.textContent.startsWith(t))) || null;
+const tBox = () => sheetEl.hidden ? null : sheetEl.querySelector('.box');
+const tWas = new WeakMap();
+function tTyped(el){ // a typed field is finished once it has text and the typing has stopped
+  if(!el) return false; if(!tWas.has(el)){ tWas.set(el, 0); el.addEventListener('input', () => tWas.set(el, Date.now())); }
+  return !!el.value.trim() && Date.now() - tWas.get(el) > 1200;
+}
+const tNav = (k, n) => ({say:`Tap ${n} at the bottom.`, find:() => tq(`.nav [data-tab=${k}]`), done:() => S.tab === k});
+const tCrm = (k, n) => ({say:`Tap ${n}.`, find:() => tq(`.crmseg [data-crm=${k}]`), done:() => S.tab === 'crm' && S.crm === k && !S.view && !S.person});
+const tLook = (find, say, o = {}) => ({find: typeof find === 'string' ? () => tq(find) : find, say, look:true, ...o});
+const tType = (sel, say) => ({say, find:() => tq(sel), area:tBox, done:() => tTyped(tq(sel))});
+const tUse = (sel, say) => ({say, find:() => tq(sel), area:tBox, next:true});
+const tCard = [tNav('control', 'Control'), {say:'Tap Open next to My cards.', find:() => tq('[aria-label="Open My cards"]'), done:() => S.tab === 'home'}];
+const tSeg = (k, n) => ({say:`Tap ${n}.`, find:() => tq(`.seg [data-tab=${k}]`), done:() => S.tab === k});
+const tPick = [tNav('crm', 'CRM'), {say:'Tap a person to open their page.', find:() => tq('#clist'), free:true, done:() => !!S.person}];
+const tHas = (ok, msg) => { if(!ok) toast(msg); return !!ok; };
+const tCamp = () => tHas(C.ok, 'Still loading. Try again in a few seconds.'), tPpl = () => tHas(S.contacts.length, 'Add a person first.');
+const housed = () => { const p = S.contacts.find(c => c.id === S.person); return p && p.household ? S.contacts.filter(c => c.household === p.household).length : 0; };
+const TOURS = [
+  {id:'share', g:'card', title:'Share your card', blurb:'By QR code or by text.', prep:() => tHas(primary().published, 'Turn your card Live on Setup first.'),
+    intro:['You’ll open your QR code and see where Share is. Nothing gets sent.'], outro:['Tap Share any time. Your intro goes along with the link.'],
+    steps:[tLook('.tc', 'This is your active card. It’s the one you hand out.'), {say:'Tap the QR code.', find:() => tq('.tcqr'), done:() => !!tq('#bqr')}, tLook('#bqr', 'They point their camera at this and your card opens.'),
+      {say:'Tap Close.', find:() => tq('#shclose'), done:() => sheetEl.hidden}, tLook('#tcard', 'If you have more than one card, switch the active one here.'), tLook('.tc [data-act=sharecard]', 'Share opens your phone’s share list with your intro and link already written. Pick Messages, then the person.')]},
+  {id:'info', g:'card', title:'Change your info', blurb:'Name, bio, phones, emails and links.', intro:['You’ll see where everything on your card comes from.'], outro:['You’re on My info. Make your changes and tap Save.'],
+    steps:[...tCard, tSeg('info', 'My info'), tLook(() => tSec('Identity'), 'Your name and short bio live here.'), tLook(() => tSec('Phones'), 'Phones, emails and links each have a list. Add puts in another line.'), tLook('#main .cb', 'This picks which of your cards show that line.'), tLook('.top [data-act=save]', 'Nothing changes on your card until you tap Save.')]},
+  {id:'design', g:'card', title:'Change how your card looks', blurb:'Colors, layout and pictures.', intro:['Try things out. Nothing changes for visitors until you tap Save.'], outro:['Tap Save to keep the new look, or leave the page to forget it.'],
+    steps:[...tCard, tSeg('design', 'Design'), tLook('.dbtns', 'These swap your banner, photo and logo.'), {say:'Tap a few choices and watch the top change. Then tap Next.', find:() => tq('.orow'), area:() => tq('#main'), next:true}, tLook('.top [data-act=preview]', 'Preview shows the whole card.'), tLook('.top [data-act=save]', 'Save makes it live.')]},
+  {id:'add', g:'people', title:'Add a person', blurb:'Name, contact info and lead level.', prep:c => { c.n = S.contacts.length; return true; },
+    intro:['Use a real person. They get saved for real, and people from your Real estate card go to BoldTrail too.'], outro:['They’re saved. Find them any time in CRM.'],
+    steps:[{say:'Tap Add.', find:() => tq('.top [data-act=addcontact]'), done:() => !!tq('#cf')}, tType('#cf [name=full_name]', 'Type their name.'), {...tUse('#cf [name=phone]', 'Add a cell and an email if you have them. Campaigns need an email.'), find:() => { const x = tq('#cf [name=phone]'); return x && x.closest('.two'); }},
+      tUse('#cf [name=stage]', 'Pick where they are, like Lead or Active.'), tUse('#cf [name=level]', 'Set Cold, Warm or Hot if you know.'), {say:'Tap Save.', find:() => tq('#csave'), area:tBox, done:c => S.contacts.length > c.n}]},
+  {id:'person', g:'people', title:'Get around a person’s page', blurb:'Level, tags, follow-up and history.', prep:tPpl, intro:['A quick look at everything on one page. Nothing gets changed.'], outro:['That’s the whole page. You’re still on it.'],
+    steps:[...tPick, tLook('.four', 'Call, text or email them from here. Note jumps down to a note.'), tLook(() => tSec('Lead level'), 'Tap a level and it saves. Then it asks if you want to send the matching email.'), tLook(() => tSec('Tags'), 'Pick tags from the dropdown. You can send a campaign to everyone with a tag.'),
+      tLook(() => tSec('Follow up'), 'Set when to get back to them.'), tLook(() => tSec('Household'), 'Link a spouse or partner here.'), tLook('#pnf', 'Type a note and tap Add. It goes in their history.')]},
+  {id:'follow', g:'people', title:'Set a follow-up', blurb:'So nobody slips through.', prep:tPpl, intro:['Pick someone you really need to get back to. This one saves.'], outro:['On that day they show up on Today under Needs you. Tap Done when you’ve handled it.'],
+    steps:[...tPick, {say:'Tap when you want to follow up. Tap Next to skip.', find:() => { const x = tSec('Follow up'); return x && x.querySelector('.row'); }, free:true, next:true, tick:c => { const p = personOf(S.person); if(p && !('was' in c)) c.was = p.follow_up_on; }, done:c => { const p = personOf(S.person); return !!p && 'was' in c && p.follow_up_on !== c.was; }}, tNav('cal', 'Calendar'), tLook('#main', 'Follow-ups and client dates sit together here, by day.')]},
+  {id:'house', g:'people', title:'Add a spouse or partner', blurb:'Link two people as a household.', prep:tPpl, intro:['Pick someone whose spouse or partner you know. This one saves.'], outro:['They’re linked. Each one shows on the other’s page.'],
+    steps:[...tPick, {say:'Tap Add.', find:() => tq('[data-act=hadd]'), tick:c => { if(S.person && !('n' in c)) c.n = housed(); }, done:() => !!tq('#hf')}, tType('#hf [name=name]', 'Type their name.'), tUse('#hf [name=phone]', 'Add a cell if you have it.'), tUse('#hf [name=email]', 'Add an email if you have it. If they’re already in your contacts, this links the two.'), {say:'Tap Add.', find:() => tq('#hf .pri'), area:tBox, done:c => sheetEl.hidden && housed() > c.n}]},
+  {id:'send', g:'camp', title:'Send a campaign', blurb:'Who, what, check.', prep:tCamp, intro:['You’ll go through all three steps and stop right before the send. Nothing goes out from this setup.'], outro:['You’re still on the Check step. Send it when you’re ready, or tap the back arrow.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Send a campaign.', find:() => tq('[data-act=csend]'), done:() => S.view === 'who'}, tLook('#main .seg', 'Group picks by level, stage or tag. Pick people lets you check off names. One person is just that.'),
+      {say:'Pick who gets it. The count is at the bottom. Then tap the Next button there.', find:() => tq('.foot2'), area:() => tq('#main'), free:true, done:() => S.view === 'what'}, {say:'Pick a campaign and read what they get. Then tap the Next button at the bottom.', find:() => tq('.foot2'), area:() => tq('#main'), free:true, done:() => S.view === 'review'},
+      tLook('.bign', 'This is how many people get it.'), tLook(() => tSec('Left out'), 'These won’t get it, and why.', {skip:() => !tSec('Left out')}), tLook(() => tSec('When'), 'Now, tomorrow or Monday. Emails only go between 8 AM and 8 PM.'), tLook('[data-act=ctest]', 'This sends one to your own inbox first.'), tLook('[data-act=cfire]', 'This is the real send. It takes two taps, so one slip won’t do it.')]},
+  {id:'test', g:'camp', title:'Preview and test a campaign', blurb:'See it in your own inbox.', prep:tCamp, intro:['The test goes to you and nobody else.'], outro:['If you sent the test, it’s in your inbox in a minute or so.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Preview.', find:() => tq('[data-act=clook]'), done:() => S.view === 'look'}, tLook('.inbox', 'This is how it looks in their inbox.'), tLook('.mailpv', 'And this is the email. Their own first name goes where it says Jordan.'),
+      {say:'Tap this to email yourself a copy. Tap Next to skip.', find:() => tq('[data-act=ctest]'), next:true, tapped:c => c.t = 1, done:c => { const b = tq('[data-act=ctest]'); return !!c.t && !!b && !b.disabled; }}, tLook('#main .two', 'Edit changes the wording. Send this one starts a real send, and you still pick who.', {skip:() => !tq('#main .two')})]},
+  {id:'make', g:'camp', title:'Write your own campaign', blurb:'Saving it doesn’t send it.', prep:c => { c.n = C.camps.length; return tCamp(); }, intro:['You’ll write a real campaign and save it. Nothing gets sent.'], outro:['It’s in your list. Tap Preview to test it, or Edit to change it.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Create a campaign.', find:() => tq('[data-act=cmake]'), done:() => S.view === 'make'}, tType('#bn', 'Give it a name only you will see.'), {say:'Pick who it’s usually for. You can change it each time you send.', find:() => { const x = tq('[data-act=bwho]'); return x && x.closest('.chips'); }, next:true},
+      {say:'Add a button if you want one, like Search homes.', find:() => tq('[data-b=btn]'), next:true}, {say:'Add a graphic if you want one.', find:() => tq('[data-b=img]'), next:true}, tType('[data-b=s]', 'Type the subject line.'), {say:'Type your message. “Hi” and their name go on by themselves. Tap Next when it reads right.', find:() => tq('[data-b=t]'), next:true},
+      {say:'Tap to see how it looks, then Next.', find:() => tq('[data-act=bpv]'), area:() => { const x = tq('[data-act=bpv]'); return x && x.closest('.sec'); }, next:true}, {say:'Tap Save campaign.', find:() => tq('[data-act=bsave]'), done:c => !S.view && C.camps.length > c.n}]},
+  {id:'results', g:'camp', title:'Check on a campaign', blurb:'What’s running and who answered.', prep:tCamp, intro:['See what’s going out and what came back. Nothing gets changed.'], outro:['New answers also show on Today under Needs you.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), tLook(() => tSec('Goes on its own'), 'These go by themselves. The switches turn them off.', {skip:() => !tSec('Goes on its own')}), tLook(() => tSec('Running'), 'Campaigns still going out. Pause holds one, Stop ends it.', {skip:() => !tSec('Running')}), tLook(() => tSec('Results'), 'How many got it, how many answered and how many opted out. Nudge reminds the ones who didn’t answer.')]},
+  {id:'text', g:'camp', title:'Send a text', blurb:'To people who said OK to text.', prep:() => tCamp() && tHas(C.txt, 'Texts did not load. Try again in a minute.'), intro:['You’ll write a text and can send one to your own phone. This setup stops before it goes to anyone else.'], outro:['The text is still open. Finish it, or tap Close.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Send a text.', find:() => tq('[data-act=tsend]'), done:() => !!tq('#tf')}, {say:'Change the message if you want. {first} turns into their first name.', find:() => tq('#tf textarea'), next:true}, tLook(() => { const x = tq('#tf [name=to]'); return x && x.closest('div'); }, 'Only people who said OK to text are listed. You check off who gets it.', {skip:() => !tq('#tf [name=to]')}),
+      {say:'Tap this to text yourself a copy. Tap Next to skip.', find:() => tq('#ttest'), next:true}, tLook('#tgo', 'This is the real one. It takes two taps.')]},
+  {id:'calls', g:'leads', title:'Work your call list', blurb:'Call, then tap how it went.', intro:['See how the list works. Nothing gets logged.'], outro:['Mark people Hot or Warm to keep this list full.'],
+    steps:[tNav('crm', 'CRM'), tCrm('calls', 'Calls'), tLook(() => tSec('Call today'), 'Hot and Warm people show here, and anyone whose follow-up is due.'), tLook('.fcard .ico', 'Tap the phone to call.', {skip:() => !tq('.fcard .ico')}), tLook('.fcard .three', 'Then tap how it went. Talked brings them back in 7 days, Voicemail in 2, Not now in 30.', {skip:() => !tq('.fcard .three')}), tLook(() => tSec('Coming up'), 'Follow-ups you’ve already set.')]},
+  {id:'deal', g:'leads', title:'Add a deal', blurb:'Track inspection and closing dates.', prep:c => { c.n = C.deals.length; return tCamp() && tPpl(); }, intro:['Use a real deal. It saves, and the client moves to Contract.'], outro:['When it closes, tap Closed on the deal. It offers the survey and the yearly anniversary email.'],
+    steps:[tNav('crm', 'CRM'), tCrm('deals', 'Deals'), {say:'Tap Add a deal.', find:() => tq('#main [data-act=dnew]'), done:() => !!tq('#df')}, {say:'Type the client’s name, tap them in the list, then tap Next.', find:() => tq('#dq'), area:tBox, next:true}, tUse('#df [name=place]', 'Type the property address.'), {...tUse('#df [name=close_on]', 'Put in the inspection and closing dates if you have them.'), find:() => { const x = tq('#df [name=close_on]'); return x && x.closest('.two'); }}, {say:'Tap Save.', find:() => tq('#df .pri'), area:tBox, done:c => C.deals.length > c.n}]},
+  {id:'form', g:'leads', title:'Send a form', blurb:'Wish list, contact update or survey.', intro:['You’ll copy a link you can paste in a text or email.'], outro:['Paste the link anywhere. Answers land on this page and on Today.'],
+    steps:[tNav('crm', 'CRM'), tCrm('forms', 'Forms'), tLook(() => tSec('Links to send'), 'Three forms. Open shows you what the client sees.'), {say:'Tap Copy link.', find:() => tq('[data-act=formlink]'), tapped:c => c.t = 1, next:true, done:c => !!c.t}, tLook('#flist', 'Answers show up here for you to review.')]},
+  {id:'review', g:'leads', title:'Review what a client sent', blurb:'Save it or ignore it.', prep:() => tHas(S.forms.some(x => x.status === 'new'), 'Nothing is waiting for review right now.'), intro:['You have an answer waiting. This shows you around and leaves it for you to decide.'], outro:['It’s still waiting. Tap Update contact, Ignore or Done when you’re ready.'],
+    steps:[tNav('crm', 'CRM'), tCrm('forms', 'Forms'), tLook('#flist .fcard', 'This is what they sent. Old info is crossed out next to the new.'), tLook('#flist .fcard .wrap', 'Update contact saves it to that person. Ignore leaves them as they are.')]},
+  {id:'numbers', g:'leads', title:'Read your numbers', blurb:'Views, saves and visits.', intro:['A quick look at how your card is doing.'], outro:['Check it once a week or so.'],
+    steps:[tNav('crm', 'CRM'), tCrm('insights', 'Numbers'), {say:'Pick how far back to look, then tap Next.', find:() => { const x = tq('[data-act=days]'); return x && x.closest('.chips'); }, next:true}, tLook('.stats', 'Views is who opened your card. Saves is who kept your number. Info sent is who sent you theirs.')]},
+  {id:'date', g:'client', title:'Put a date on a client’s calendar', blurb:'Showings, inspections and closings.', prep:() => tHas(S.ports.some(p => p.active && p.level === 'invited'), 'No invited clients yet. Tap Clients, then Add client.'), intro:['You’ll fill in a date and stop before Save, because the client can see it once it’s saved.'], outro:['The date is still open. Tap Save to put it on their calendar, or Close to forget it.'],
+    steps:[tNav('cal', 'Calendar'), {say:'Tap Add date.', find:() => tq('[data-act=adddate]'), done:() => !!tq('#df')}, tUse('#df [name=client]', 'Pick who sees it.'), {...tUse('#df [name=at]', 'Pick the type, and when it is.'), find:() => { const x = tq('#df [name=at]'); return x && x.closest('.two'); }}, tUse('#df [name=title]', 'Type a title, like Closing at 10.'), tLook('#df .pri', 'Save puts it on the client’s calendar.')]},
+  {id:'alerts', g:'client', title:'Turn on phone alerts', blurb:'New leads, forms and the morning list.', prep:() => tHas(S.alerts, 'Still loading. Try again in a few seconds.'), intro:['Do this on the phone you want to buzz.'], outro:['You can change these any time on Control.'],
+    steps:[tNav('control', 'Control'), {say:'Turn this on, and allow notifications if your phone asks. Then tap Next.', find:() => { const x = tq('#pushline'); return x && x.closest('.li'); }, next:true}, {say:'Pick what buzzes your phone. Then tap Next.', find:() => tSec('Alerts'), next:true}]}
+];
+const tourList = () => GUIDES.map(g => [g, TOURS.filter(t => t.g === g.id)]);
+const helpTop = slim => `<span class="htop${slim ? ' slim' : ''}"><button data-act="showme" aria-label="Show me">▶<span class="w"> Show me</span></button><button data-act="help" aria-label="Help">?</button></span>`;
+function tabHelp(){
+  const m = $('#main'); m.className = 'main hv';
+  m.innerHTML = `<div class="sec"><h2>Show me</h2><select id="htour" aria-label="Pick a guided setup"><option value="">Pick a guided setup</option>${tourList().map(([g, l]) => `<optgroup label="${esc(g.title)}">${l.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('')}</optgroup>`).join('')}</select><div id="htourbox"></div></div>
+    <div class="sec"><input type="search" id="hq" placeholder="Search help" aria-label="Search help" autocomplete="off"><div id="hhits"></div><h2>Hot topics</h2><div class="chips">${HOTTOPICS.map(k => `<button class="chip" data-act="htopic" data-k="${k}">${esc(topicOf(k)[0])}</button>`).join('')}</div></div>
+    <div class="sec" style="border:0"><h2>Guides</h2><select id="hguide" aria-label="Pick a guide"><option value="">Pick a guide</option>${GUIDES.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select><div id="hbox"></div></div>`;
+  $('#htour').onchange = e => { const t = TOURS.find(x => x.id === e.target.value); $('#htourbox').innerHTML = t ? li(t.title, t.blurb, `<button class="btn pri" data-act="tourgo" data-id="${t.id}">Show me</button>`, {full:true}) : ''; };
+  $('#hguide').onchange = e => showGuide(e.target.value);
+  $('#hq').oninput = e => {
+    const w = e.target.value.toLowerCase().split(/\s+/).filter(Boolean), hit = w.length ? GUIDES.flatMap(g => g.s.map((x, i) => [g.id + ':' + i, x[0], g.title, [x[0], ...x[2], g.title].join(' ').toLowerCase()])).filter(x => w.every(k => x[3].includes(k))).slice(0, 8) : [];
+    $('#hhits').innerHTML = !w.length ? '' : hit.map(x => li(x[1], x[2], '', {act:'htopic', id:x[0]})).join('') || '<p class="mute">Nothing matches that. Try fewer words.</p>';
+  };
+}
+const topicOf = k => { const [g, i] = k.split(':'); return GUIDES.find(x => x.id === g).s[+i]; };
+function showGuide(id){
+  const g = GUIDES.find(x => x.id === id); $('#hbox').innerHTML = !g ? '' : `<p class="mute">${esc(g.intro)}</p>` + g.s.map((x, i) => `<h3 id="h-${g.id}-${i}" tabindex="-1">${esc(x[0])}</h3><${x[1] ? 'ol' : 'ul'}>${x[2].map(t => `<li>${esc(t)}</li>`).join('')}</${x[1] ? 'ol' : 'ul'}>`).join('');
+}
+function showMeSheet(){
+  openSheet(`${sheetTop('Show me')}<span class="mute">Pick one and it walks you through on the real screens.</span>${tourList().map(([g, l], i) => `<details ${i ? '' : 'open'}><summary>${esc(g.title)} (${l.length})</summary>${l.map(t => `<button class="smrow" data-id="${t.id}"><b>${esc(t.title)}</b><span class="mute small">${esc(t.blurb)}</span></button>`).join('')}</details>`).join('')}`);
+  $('#shclose').onclick = closeSheet; sheetEl.querySelectorAll('.smrow').forEach(b => b.onclick = () => { closeSheet(); startTour(TOURS.find(t => t.id === b.dataset.id)); });
+}
+const HELPACT = {
+  help(){ S.tab = 'help'; S.person = null; S.view = null; mark(); render(); scrollTo(0, 0); }, showme(){ showMeSheet(); }, tourgo(b){ startTour(TOURS.find(t => t.id === b.dataset.id)); },
+  htopic(b){ const [g, i] = (b.dataset.k || b.dataset.id).split(':'); $('#hguide').value = g; showGuide(g); const h = $(`#h-${g}-${i}`); h.classList.add('hl'); h.scrollIntoView({block:'start'}); h.focus({preventScroll:true}); }
+};
+
+/* ---- the engine ---- */
+let TOUR = null;
+const mk = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+function tourCard(title, lines, ok, cancel){
+  return new Promise(res => {
+    const sc = mk('tshade tfull', `<div class="tbubble big" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="tstep">Show me</div><h3>${esc(title)}</h3>${lines.map(t => `<p>${esc(t)}</p>`).join('')}<div class="tbtns"><button class="tbtn" data-v="">${cancel}</button><button class="tbtn go" data-v="1">${ok}</button></div></div>`);
+    sc.onclick = e => { const b = e.target.closest('.tbtn'); if(b){ sc.remove(); res(!!b.dataset.v); } }; document.body.append(sc); sc.querySelector('.go').focus();
+  });
+}
+function endTour(msg){
+  const T = TOUR; if(!T) return; TOUR = null; clearInterval(T.timer); cancelAnimationFrame(T.raf);
+  document.removeEventListener('click', T.onClick, true); document.removeEventListener('submit', T.onSubmit, true); T.els.forEach(x => x.remove()); document.body.classList.remove('touring'); if(msg) toast(msg);
+}
+addEventListener('popstate', () => endTour('Setup closed'));
+async function startTour(tour){
+  endTour(); const ctx = {}; if(tour.prep && !tour.prep(ctx)) return;
+  if(!await tourCard(tour.title, ['One item lights up at a time. Do what it says to move on.', ...tour.intro], 'Start', 'Not now')) return;
+  if(!sheetEl.hidden) closeSheet(); S.tab = 'today'; S.person = null; S.view = null; mark(); render(); scrollTo(0, 0);
+  const steps = tour.steps, shades = [0, 1, 2, 3].map(() => mk('tshade')), cover = mk('tblock'), ring = mk('tring');
+  const bub = mk('tbubble', '<div class="tstep"></div><p role="status" aria-live="polite"></p><div class="tbtns"><button class="tbtn">Leave setup</button><button class="tbtn go" hidden>Next</button></div>'), [leave, next] = bub.querySelectorAll('button'), lbl = bub.firstChild, sayEl = bub.querySelector('p');
+  const T = TOUR = {i:0, busy:0, lost:0, el:null, area:null, nexted:-1, els:[...shades, cover, ring, bub]};
+  document.body.append(...T.els); document.body.classList.add('touring');
+  leave.onclick = () => endTour('Setup closed. Anything you saved is still there.'); next.onclick = () => { T.nexted = T.i; check(); };
+  const finish = async () => { endTour(); if(await tourCard('Done', tour.outro, 'Back to Help', 'Stay here')){ if(!sheetEl.hidden) closeSheet(); HELPACT.help(); } };
+  const acted = () => { T.busy = Date.now() + 5000; T.actedEl = T.el; };
+  T.onClick = e => {
+    if(TOUR !== T || bub.contains(e.target)) return; const s = steps[T.i], stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if(!T.el || Date.now() < T.busy) return stop();
+    if(s.look){ stop(); if(cover.contains(e.target) || T.el.contains(e.target)){ T.nexted = T.i; check(); } return; }
+    if(!T.area.contains(e.target)) return stop();
+    if(T.el.contains(e.target)){ if(s.tapped) s.tapped(ctx); if(!s.free && !s.next && !T.el.matches('input,select,textarea') && !(T.el.closest('form') && T.el.matches('button:not([type=button])'))) acted(); }
+  };
+  T.onSubmit = e => { // Enter in a field sends the form early: move to the form's last step first
+    if(TOUR !== T) return; if(!T.area || !T.area.contains(e.target) || steps[T.i].look){ e.preventDefault(); e.stopPropagation(); return; }
+    let j = T.i; while(steps[j + 1] && steps[j + 1].area === tBox) j++;
+    if(steps[j + 1] && steps[j + 1].look){ e.preventDefault(); e.stopPropagation(); return; }
+    if(steps[T.i].area === tBox) T.i = j;
+  };
+  document.addEventListener('click', T.onClick, true); document.addEventListener('submit', T.onSubmit, true);
+  function check(){
+    if(TOUR !== T) return;
+    for(;;){
+      const s = steps[T.i], n = steps[T.i + 1]; if(s.tick) s.tick(ctx);
+      if(!((s.skip && s.skip(ctx)) || T.nexted === T.i || (!s.look && (s.done ? s.done(ctx) : !s.next && n && n.find(ctx))))) break;
+      T.i++; T.busy = 0; T.lost = 0; T.nexted = -1; if(T.i >= steps.length) return finish();
+    }
+    const s = steps[T.i], now = Date.now(), el = s.find(ctx); T.el = el; T.area = el ? (s.area && s.area(ctx)) || el : null; if(el && T.actedEl && el !== T.actedEl) T.busy = 0;
+    if(el) T.lost = 0;
+    else { T.lost = T.lost || now; // the item went away (a form was closed): go back to the last step still on screen that isn't finished
+      if(now > T.busy && now - T.lost > 900) for(let j = T.i - 1; j >= 0; j--){ const p = steps[j]; if(!p.look && !(p.done && p.done(ctx)) && p.find(ctx)){ T.i = j; T.lost = 0; return check(); } } }
+    if(el && el !== T.scrolled){ T.scrolled = el; const r = el.getBoundingClientRect(); if(r.top < 60 || r.bottom > innerHeight - 70) el.scrollIntoView({block: r.height > innerHeight - 260 ? 'start' : 'center'}); }
+    lbl.textContent = `Show me · Step ${T.i + 1} of ${steps.length}`; next.hidden = !el || !(s.look || s.next);
+    const text = el ? s.say : T.lost && now - T.lost > 8000 ? 'I can’t find the next item on this screen. Tap Leave setup, then start it again.' : 'One moment…'; if(sayEl.textContent !== text) sayEl.textContent = text;
+  }
+  const put = (x, l, t, w, h) => x.style.cssText = w > 0 && h > 0 ? `left:${l}px;top:${t}px;width:${w}px;height:${h}px` : 'display:none';
+  (function paint(){
+    if(TOUR !== T) return; T.raf = requestAnimationFrame(paint); const vw = innerWidth, vh = innerHeight, s = steps[T.i];
+    const rect = el => { if(!tShown(el)) return null; const r = el.getBoundingClientRect(), o = {l:Math.max(0, r.left - 6), t:Math.max(0, r.top - 6), r:Math.min(vw, r.right + 6), b:Math.min(vh, r.bottom + 6)}; return o.r > o.l && o.b > o.t ? o : null; };
+    const hole = rect(T.area), m = rect(T.el);
+    if(!hole){ put(shades[0], 0, 0, vw, vh); shades.slice(1).forEach(x => put(x, 0, 0, 0, 0)); put(cover, 0, 0, 0, 0); }
+    else { put(shades[0], 0, 0, vw, hole.t); put(shades[1], 0, hole.b, vw, vh - hole.b); put(shades[2], 0, hole.t, hole.l, hole.b - hole.t); put(shades[3], hole.r, hole.t, vw - hole.r, hole.b - hole.t);
+      if(s.look || Date.now() < T.busy) put(cover, hole.l, hole.t, hole.r - hole.l, hole.b - hole.t); else put(cover, 0, 0, 0, 0); }
+    m ? put(ring, m.l, m.t, m.r - m.l, m.b - m.t) : put(ring, 0, 0, 0, 0);
+    const bw = bub.offsetWidth, bh = bub.offsetHeight, fit = y => y >= 8 && y + bh <= vh - 8; // off the whole form when there's room, else beside the lit item, else over the part of it farthest from the finger
+    const y = (hole && [hole.t - 14 - bh, hole.b + 14].find(fit)) ?? (m && [m.b + 14, m.t - 14 - bh].find(fit)) ?? vh - bh - 8;
+    bub.style.left = Math.min(Math.max(8, m ? m.l : (vw - bw) / 2), Math.max(8, vw - bw - 8)) + 'px'; bub.style.top = Math.max(8, y) + 'px';
+  })();
+  T.timer = setInterval(check, 150); check();
+}
+
 /* ---------------- events ---------------- */
 function twoTap(b, label, fn){
   if(b.dataset.armed){ delete b.dataset.armed; fn(); return; }
@@ -1800,7 +2033,7 @@ const ACT = {
   out(){ signOutLocal(); },
   outall(b){ twoTap(b, 'Tap again: signs out every device', () => sb.auth.signOut({scope:'global'}).then(() => { S.user = null; authScreen(); })); }
 };
-Object.assign(ACT, CRMACT);
+Object.assign(ACT, CRMACT, HELPACT);
 app.addEventListener('click', e => { if(e.target.closest('.pvhome a, .pvhome button')){ e.preventDefault(); return; } const b = e.target.closest('[data-act]'); if(b && ACT[b.dataset.act]) ACT[b.dataset.act](b, e); });
 app.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches('.crow')) ACT.open(e.target, e); });
 app.addEventListener('input', e => {
