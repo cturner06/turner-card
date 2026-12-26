@@ -203,7 +203,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 28;
+const BUILD = 29;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -279,7 +279,7 @@ const SLUG = rawSlug.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 function cardIntro(c){
   const full = String(S.people.full_name || c.full_name || '').trim(), nick = String(S.people.goes_by || '').trim(), last = full.split(/\s+/).slice(1).pop() || '', name = nick ? (nick.includes(' ') || !last ? nick : nick + ' ' + last) : full;
   const job = [c.job_title, c.company].map(x => String(x || '').trim()).filter(Boolean).join(' with ');
-  return `Hi, it’s ${name}${job ? ', ' + job : ''}. Here’s my card. Tap it to save my number${c.request_mode === 'off' ? '' : ' and send me yours'}:`;
+  return `Hi, it’s ${name}${job ? ', ' + job : ''}. Whether we just met or go way back, here’s my card with my current info. Tap it to save my number${c.request_mode === 'off' ? '' : ' and send me yours'}:`;
 }
 const cardUrl = slug => location.origin + location.pathname + '?u=' + slug;
 
