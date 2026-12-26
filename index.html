@@ -203,7 +203,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 26;
+const BUILD = 27;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1234,18 +1234,20 @@ ${link ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0
 }
 const CARD_HOME = 'https://card.turnerjonesmgmt.com/';
 const LEVELKEY = {'tj-cold':'cold', 'tj-warm':'warm', 'tj-hot':'hot'};
-const emptyC = () => ({ok:false, jobs:[], camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0});
+const emptyC = () => ({ok:false, jobs:[], camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0, txt:null, texts:[]});
 let C = emptyC(), W = null, B = null, PV = {id:null, i:0}; // C: what the database holds. W: the send being set up. B: the campaign being written.
 async function loadCrm(){
   const uid = S.user.id, soft = async q => { try{ const x = await q; return x.error ? null : x.data; }catch{ return null; } }, all = q => allRows(q).catch(() => null);
   const stale = Date.now() - C.mailAt > 3e5;
-  const [camps, sends, stats, set, outs, busy, deals, calls, mail, jobs] = await Promise.all([
+  const [camps, sends, stats, set, outs, busy, deals, calls, mail, jobs, txt, texts] = await Promise.all([
     soft(sb.from('card_campaigns').select('*').eq('owner_id', uid).order('sort').order('created_at')), soft(sb.from('card_sends').select('*').eq('owner_id', uid).order('created_at', {ascending:false}).limit(60)),
     soft(sb.rpc('card_send_stats')), soft(sb.from('card_camp_settings').select('*').eq('owner_id', uid).maybeSingle()), all(() => sb.from('card_optouts').select('email').eq('owner_id', uid).order('email')),
     all(() => sb.from('card_send_people').select('send_id,email').eq('owner_id', uid).eq('state', 'waiting').order('id')), soft(sb.from('card_deals').select('*').eq('owner_id', uid).order('created_at')),
     soft(sb.from('card_notes').select('contact_id,created_at').eq('owner_id', uid).like('body', 'Call: %').order('created_at', {ascending:false}).limit(1000)),
-    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null, soft(sb.rpc('card_job_list', {p_slug: formSlug()}))]);
+    stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null, soft(sb.rpc('card_job_list', {p_slug: formSlug()})),
+    soft(sb.rpc('card_text_people')), soft(sb.from('card_texts').select('id,contact_id,batch,body,test,state,err,created_at').eq('owner_id', uid).order('id', {ascending:false}).limit(500))]);
   if(!S.user) return;
+  C.txt = txt || C.txt; if(texts) C.texts = texts;
   C.ok = !!(camps && set); if(jobs) C.jobs = jobs;
   if(camps) C.camps = camps; if(sends) C.sends = sends; if(set) C.set = set; if(deals) C.deals = deals;
   if(stats) C.stats = Object.fromEntries((Array.isArray(stats) ? stats : []).map(x => [x.send_id, x]));
@@ -1325,7 +1327,7 @@ function tabCamp(){
   if(!C.ok){ main().innerHTML = notReady(); return; }
   const live = C.sends.filter(s => s.state === 'on' || s.state === 'paused'), done = C.sends.filter(s => (C.stats[s.id] || {}).reached > 0).slice(0, 10), st = s => C.stats[s.id] || {};
   main().innerHTML = `<div class="sec">${C.set.last_error ? `<div class="ask" role="alert" style="border-color:var(--bad)"><b>Emails are on hold</b><span class="small">${esc(C.set.last_error)}</span></div>` : ''}
-      ${C.set.address && !C.editAddr ? '' : addrBox()}<button class="btn pri" data-act="csend">Send a campaign</button></div>
+      ${C.set.address && !C.editAddr ? '' : addrBox()}<button class="btn pri" data-act="csend">Send a campaign</button></div>${textBox()}
     <div class="sec"><h2>Your campaigns</h2><div>${C.camps.map(c => li(c.name, campAbout(c), `<button class="btn sm" data-act="clook" data-id="${c.id}" aria-label="Preview ${esc(c.name)}">Preview</button><button class="btn sm" data-act="cedit" data-id="${c.id}" aria-label="Edit ${esc(c.name)}">Edit</button>`, {full:true})).join('')}</div><button class="btn" data-act="cmake">Create a campaign</button></div>
     ${'auto_bday' in C.set ? `<div class="sec"><h2>Goes on its own</h2>${[['auto_bday', 'Birthday', `Every year at 9 AM. ${pplN(S.contacts.filter(c => c.birthday).length)} with a birthday on file`], ['auto_home', 'Home updates', 'Marketing emails, starting 9 AM the day after someone’s contact info is updated']].map(x => `<label class="lbl" style="min-height:44px"><span class="grow">${x[1]}<br><span class="mute small">${x[2]}</span></span><input type="checkbox" class="sw" role="switch" data-auto="${x[0]}" ${C.set[x[0]] ? 'checked' : ''}></label>`).join('')}</div>` : ''}
     ${live.length ? `<div class="sec"><h2>Running</h2><div>${live.map(s => { const x = st(s), soon = Date.parse(s.starts_at) > Date.now();
@@ -1336,6 +1338,28 @@ function tabCamp(){
     ${C.set.address && !C.editAddr ? `<div class="sec" style="border:0">${li('Address on every email', C.set.address, '<button class="btn sm" data-act="caddr">Change</button>', {full:true})}</div>` : ''}`;
   document.querySelectorAll('[data-auto]').forEach(b => b.onchange = async () => { const k = b.dataset.auto, on = b.checked, x = await sb.from('card_camp_settings').update({[k]:on}).eq('owner_id', S.user.id); if(x.error){ b.checked = !on; return toast(x.error.message); } C.set[k] = on; toast(on ? 'On' : 'Off'); });
   wireAddr();
+}
+/* Texts go through BoldTrail, only to people whose update form said OK to text. The database checks that again. */
+const TEXT0 = 'Hi {first}, it’s Chris Turner with eXp Realty. Thanks for updating your info. If you ever have a question about buying, selling or what your home is worth, just text me back.';
+const TXST = {waiting:'waiting', sending:'waiting', sent:'sent', failed:'did not go', stopped:'said stop'};
+const textPeople = () => (C.txt || []).map(x => personOf(x.contact_id)).filter(Boolean).sort((a, b) => a.full_name.localeCompare(b.full_name));
+function textBox(){
+  if(!C.txt) return ''; const n = C.txt.length, by = new Map(); C.texts.filter(x => !x.test).forEach(x => by.set(x.batch, (by.get(x.batch) || []).concat(x)));
+  const sum = l => Object.entries(l.reduce((o, x) => (o[TXST[x.state]] = (o[TXST[x.state]] || 0) + 1, o), {})).map(x => x[1] + ' ' + x[0]).join(' · ');
+  return `<div class="sec"><h2>Texts</h2><p class="mute" style="margin:0">${n ? pplN(n) + ' said OK to text.' : 'No one has said OK to text yet. The box is on your update form.'}</p><button class="btn" data-act="tsend">Send a text</button>${by.size ? `<div>${[...by.values()].slice(0, 5).map(l => li(l[0].body, fmtDate(dayOf(l[0].created_at)) + ' · ' + sum(l), l.some(x => x.state === 'waiting') ? `<button class="btn sm" data-act="tstop" data-id="${l[0].batch}">Stop</button>` : '', {full:true})).join('')}</div>` : ''}</div>`;
+}
+function textSheet(){
+  const ppl = textPeople();
+  openSheet(`${sheetTop('Send a text')}<form id="tf" class="col"><label class="f">Message<textarea name="body" rows="6" maxlength="220" style="min-height:130px;font-size:16px">${esc(TEXT0)}</textarea></label>
+    <span class="mute small"><span id="tn"></span> of 220. {first} becomes their first name. BoldTrail adds your name, eXp Realty and “Reply STOP to unsubscribe”.</span>
+    ${ppl.length ? `<div class="row"><b class="grow">Who gets it</b><button class="btn sm" type="button" id="tall">Pick all</button></div><div>${ppl.map(p => `<label class="lbl" style="min-height:44px"><input type="checkbox" name="to" value="${p.id}" style="width:22px;height:22px"><span class="grow ell">${esc(p.full_name)}</span><span class="mute small">${esc(p.phone)}</span></label>`).join('')}</div>` : '<p class="mute" style="margin:0">No one has said OK to text yet. You can still text yourself a test.</p>'}
+    <div class="err" id="terr" role="alert"></div><button class="btn" type="button" id="ttest">Text me a test</button><button class="btn pri" type="button" id="tgo"></button></form>`);
+  const f = $('#tf'), ids = () => [...f.querySelectorAll('[name=to]:checked')].map(x => x.value), body = () => f.body.value.trim(), idle = () => { const n = ids().length, b = $('#tgo'); delete b.dataset.armed; b.disabled = !n; b.textContent = n ? 'Text ' + pplN(n) : 'Pick who gets it'; $('#tn').textContent = f.body.value.length; $('#terr').textContent = ''; };
+  const go = async (b, args, msg) => { b.disabled = true; try{ const n = need(await sb.rpc('card_text_start', {p_contacts:null, p_test:false, p_body:body(), ...args})); if(!args.p_test) closeSheet(); toast(msg(n)); await loadCrm(); if(!args.p_test) redraw(); }catch(e){ if($('#terr')) $('#terr').textContent = e.message; } b.disabled = false; };
+  $('#shclose').onclick = closeSheet; f.oninput = f.onchange = idle; f.onsubmit = e => e.preventDefault(); idle();
+  if($('#tall')) $('#tall').onclick = () => { f.querySelectorAll('[name=to]').forEach(x => x.checked = true); idle(); };
+  $('#ttest').onclick = e => go(e.target, {p_test:true}, () => 'On its way to your phone. Give it a minute');
+  $('#tgo').onclick = e => twoTap(e.target, 'Tap again to text ' + pplN(ids().length), () => go(e.target, {p_contacts:ids()}, n => 'Texting ' + pplN(n) + ', between 9 AM and 8 PM'));
 }
 function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), src:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, hol:new Set(), more:false, ...o}; }
 function useCamp(c){ newSend({camp:c.id}); (c.who || []).forEach(k => (LEVELKEY[k] ? W.lv : W.st).add(k)); }
@@ -1475,6 +1499,7 @@ function closeDealSheet(d){
 }
 /* ---- taps on the CRM tab ---- */
 const CRMACT = {
+  tsend(){ textSheet(); }, tstop(b){ twoTap(b, 'Sure?', async () => { try{ need(await sb.rpc('card_text_cancel', {p_batch:b.dataset.id})); toast('Stopped. Any already sent still land.'); await loadCrm(); redraw(); }catch(e){ toast(e.message); } }); },
   csend(){ newSend(); openView('who'); }, cuse(b){ useCamp(campById(b.dataset.id)); openView('who'); },
   csend1(b){ newSend({mode:'one', one:b.dataset.id}); openView('what'); },
   clook(b){ PV = {id:b.dataset.id, i:0}; openView('look'); }, caddr(){ C.editAddr = true; tabCamp(); $('#addrf input').focus(); },
