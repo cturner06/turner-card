@@ -202,7 +202,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 20;
+const BUILD = 21;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -890,7 +890,7 @@ function drawActivity(){
 
 /* ---------------- one person ---------------- */
 function personPage(c){
-  const no = whyNot(c), has = t => (c.tags || []).includes(t), p = S.ports.find(x => x.contact_id === c.id), t = dayOf(Date.now());
+  const no = whyNot(c), has = t => (c.tags || []).includes(t), p = S.ports.find(x => x.contact_id === c.id), t = dayOf(Date.now()), home = c.household ? S.contacts.filter(k => k.household === c.household && k.id !== c.id) : [];
   const plus = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const go = (k, v, l) => v ? `<a class="btn" href="${esc(href(k, v))}">${svg(k)}${l}</a>` : `<button class="btn" disabled>${svg(k)}${l}</button>`;
   main().innerHTML = `<div class="sec"><div class="mute small">${esc([stageName(c.stage), srcLine(c), c.phone, c.email].filter(Boolean).join(' · '))}${btTag(c.id)}</div>
@@ -900,6 +900,7 @@ function personPage(c){
       ${S.ask && !no && C.ok ? `<div class="ask crmv"><b>Send the ${esc(LEVELS.find(l => l[0] === S.ask)[1])} email to ${esc(firstOf(c))}?</b><span class="mute small">“${esc((C.camps.find(k => k.key === LEVELKEY[S.ask]) || {steps:[{s:''}]}).steps[0].s)}”</span>${C.set.address ? '' : '<span class="small err">Add your mailing address on Campaigns first.</span>'}<div class="two"><button class="btn sm" data-act="lvno">Not now</button><button class="btn sm pri" data-act="lvyes" ${C.set.address ? '' : 'disabled'}>Send it</button></div></div>` : ''}</div>
     <div class="sec"><h2>Follow up</h2><div class="row wrap"><input type="date" id="pfu" value="${esc(c.follow_up_on || '')}" aria-label="Follow up on" style="width:auto">${[['Tomorrow',1],['3 days',3],['1 week',7]].map(x => `<button class="btn sm" data-act="setfu" data-d="${plus(x[1])}">${x[0]}</button>`).join('')}${c.follow_up_on ? '<button class="btn sm" data-act="setfu" data-d="">Clear</button>' : ''}</div>
       ${S.boss ? li('Client portal', p ? (p.active ? (p.level === 'invited' ? 'Invited' : 'Monthly report only') : 'Shut off') + (p.last_seen_at ? ', last opened ' + ago(p.last_seen_at) : ', has not opened it') : 'No access yet', `<a class="btn sm ${p ? '' : 'pri'}" href="portal.html?contact=${esc(c.id)}">${p ? 'Open' : 'Invite'}</a>`) : ''}</div>
+    <div class="sec"><h2>Household</h2>${home.length ? `<div>${home.map(k => li(k.full_name, [k.phone, k.email].filter(Boolean).join(' · ') || 'No contact info yet', `<button class="btn sm" data-act="hdel" data-id="${k.id}" aria-label="Remove ${esc(k.full_name)} from this household">Remove</button>`, {act:'open', id:k.id, tag:lvTag(k)})).join('')}</div>` : ''}<button class="btn sm" data-act="hadd" style="align-self:flex-start">Add ${home.length ? 'someone else' : 'a spouse or partner'}</button></div>
     <div class="sec" style="border:0"><h2>History</h2><form class="row" id="pnf"><input type="text" id="pnote" class="grow" maxlength="1000" placeholder="Add a note (call, showing, next step)" aria-label="Note"><button class="btn sm">Add</button></form>
       ${c.note ? `<div class="small"><span class="mute">About</span> ${esc(c.note)}</div>` : ''}${Object.entries(c.answers || {}).map(a => `<div class="small"><span class="mute">${esc(a[0])}</span> ${esc(a[1])}</div>`).join('')}
       <div id="phist"><span class="mute small">Loading…</span></div></div>`;
@@ -919,6 +920,16 @@ async function personHistory(c){
   if(n.error){ el.innerHTML = `<span class="err">${esc(n.error.message)}</span>`; return; }
   const all = n.data.map(x => ({at:x.created_at, t:'Note', m:x.body})).concat((a.data || []).map(x => ({at:x.at, t:x.body, m:''})), (m.data || []).filter(x => x.state === 'sent' || x.state === 'failed').map(x => ({at:x.at, t:x.name + (x.state === 'sent' ? ' email sent: ' : ' email did not go: ') + mailFill(x.subject, firstOf(c)) + (x.err ? '. ' + x.err : ''), m:''}))).sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
   el.innerHTML = all.map(x => `<div class="li"><div class="grow">${x.m ? `<div class="m full" style="color:var(--text);white-space:pre-line">${esc(x.m)}</div>` : `<div class="m full">${esc(x.t)}</div>`}</div><span class="at">${esc(ago(x.at))}</span></div>`).join('') || `<p class="mute small" style="margin:6px 0">Nothing yet. ${c.source === 'import' ? 'Came from BoldTrail ' : 'Added '}${esc(fmtDate(c.met_at))}.</p>`;
+}
+function houseSheet(c){
+  openSheet(`<div class="row"><h2 class="grow">Add to ${esc(firstOf(c))}’s household</h2><button class="btn sm" id="hclose">Close</button></div><form id="hf" class="col">
+    <label class="f">Name<input type="text" name="name" maxlength="120" required></label><label class="f">Cell (optional)<input type="tel" name="phone" maxlength="40"></label><label class="f">Email (optional)<input type="email" name="email" maxlength="200"></label>
+    <span class="mute small">If they’re already in your contacts, use the same email or cell and the two get linked.</span><div class="err" id="herr" role="alert"></div><button class="btn pri">Add</button></form>`);
+  $('#hclose').onclick = closeSheet;
+  $('#hf').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target), b = e.target.querySelector('.pri'), g = k => String(f.get(k) || '').trim(); b.disabled = true;
+    const x = await sb.rpc('card_household_add', {p_contact:c.id, p_name:g('name'), p_email:g('email'), p_phone:g('phone'), p_tag:''});
+    if(x.error){ b.disabled = false; $('#herr').textContent = x.error.message; return; }
+    closeSheet(); toast('Added to the household'); try{ await loadContacts(); }catch{} render(); btSync(false, true); };
 }
 async function savePerson(c, patch, msg){
   const x = await sb.from('card_contacts').update(patch).eq('id', c.id).select().single(); if(x.error){ toast(x.error.message); return render(); }
@@ -1587,6 +1598,7 @@ function drawForms(){
 async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
 const VETTAG = {'Yes':'Veteran', 'My spouse has':'Veteran-spouse'}; // tags, so they can be picked as a group
 const vetTags = (x, old) => { const t = VETTAG[(x.data || {})['Served in the military']]; return t && !old.includes(t) ? [...old, t] : old; };
+const addHouse = async (id, d) => { if(d['Spouse or partner']) need(await sb.rpc('card_household_add', {p_contact:id, p_name:d['Spouse or partner'], p_email:d['Spouse email'] || '', p_phone:d['Spouse cell'] || '', p_tag:d['Served in the military'] === 'My spouse has' ? 'Veteran' : ''})); };
 const formNote = x => (FORMS[x.kind] + Object.entries(x.data || {}).map(a => `\n${a[0]}: ${a[1]}`).join('')).slice(0, 1000);
 async function formSave(b, fn, msg){
   const x = S.forms.find(k => k.id === b.dataset.id); if(!x) return; b.disabled = true;
@@ -1637,6 +1649,8 @@ const ACT = {
   notefocus(){ $('#pnote').focus(); $('#pnote').scrollIntoView({block:'center'}); },
   af(b){ S.af = b.dataset.k; tabToday(); },
   setlevel(b){ setLevel(b.dataset.k); },
+  hadd(){ houseSheet(S.contacts.find(c => c.id === S.person)); },
+  async hdel(b){ b.disabled = true; const x = await sb.from('card_contacts').update({household:null}).eq('id', b.dataset.id); if(x.error){ b.disabled = false; return toast(x.error.message); } const k = S.contacts.find(c => c.id === b.dataset.id); if(k) k.household = null; toast('Removed from the household. They’re still in your contacts.'); render(); },
   setfu(b){ savePerson(S.contacts.find(c => c.id === S.person), {follow_up_on: b.dataset.d || null}, b.dataset.d ? 'Follow-up saved' : 'Follow-up cleared'); },
   adddate(){ dateSheet(); },
   deldate(b){ twoTap(b, 'Sure?', async () => { const r = await sb.from('port_events').delete().eq('id', b.dataset.id); if(r.error) return toast(r.error.message); S.dates = S.dates.filter(e => e.id !== b.dataset.id); toast('Date deleted'); render(); }); },
@@ -1654,12 +1668,12 @@ const ACT = {
   formapply(b){ formSave(b, async x => {
     const p = {full_name:x.name}; if(x.email) p.email = x.email; if(x.phone) p.phone = x.phone;
     const c = S.contacts.find(k => k.id === x.contact_id); if(c){ const t = vetTags(x, c.tags || []); if(t.length > (c.tags || []).length) p.tags = t; }
-    need(await sb.from('card_contacts').update(p).eq('id', x.contact_id));
+    need(await sb.from('card_contacts').update(p).eq('id', x.contact_id)); await addHouse(x.contact_id, x.data || {});
     if(Object.keys(x.data || {}).length) need(await sb.from('card_notes').insert({contact_id:x.contact_id, owner_id:S.user.id, body:formNote(x)}));
     await formSet(x, {status:'done'});
   }, 'Contact updated'); },
   formadd(b){ formSave(b, async x => {
-    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual', tags:vetTags(x, [])}).select().single());
+    const c = need(await sb.from('card_contacts').insert({owner_id:S.user.id, card_id:x.card_id, full_name:x.name, email:x.email, phone:x.phone, source:'manual', tags:vetTags(x, [])}).select().single()); await formSet(x, {contact_id:c.id}); await addHouse(c.id, x.data || {});
     need(await sb.from('card_notes').insert({contact_id:c.id, owner_id:S.user.id, body:formNote(x)}));
     await formSet(x, {contact_id:c.id, status:'done'});
   }, 'Contact added'); },

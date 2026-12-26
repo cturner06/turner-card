@@ -30,7 +30,7 @@ input[type=date]{color-scheme:dark}textarea{min-height:84px;resize:vertical}
 .opts.ten span{padding:0;border-radius:10px}
 .opts input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
 .opts input:focus-visible+span,button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.chk{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}.chk legend{float:left;width:100%;margin:0}.chk b{font-weight:600;overflow-wrap:anywhere}.chk .opts label{flex:1}
+.chk{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}.chk legend{float:left;width:100%;margin:0}.chk b{font-weight:600;overflow-wrap:anywhere}.chk .opts label{flex:1}.chk fieldset legend{float:none;margin-bottom:8px}.spbox{display:flex;flex-direction:column;gap:12px}
 [hidden]{display:none!important}
 .tick{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mute)}.tick input{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:var(--acc)}
 .btn{min-height:50px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);font-weight:600;cursor:pointer;width:100%}.btn:disabled{opacity:.55}
@@ -80,7 +80,8 @@ const FORMS = {
     body:on => (on ? checks(on) : who()) + line('Mailing address', 'Mailing address', 'text', 'autocomplete="street-address"') + line('Birthday', 'Birthday (optional)', 'date', 'autocomplete="bday"')
       + pick('Best way to reach me', 'Best way to reach you', ['Call','Text','Email'])
       + pick('Served in the military', 'Have you served in the military? (optional)', ['Yes','My spouse has','No'])
-      + `<label class="tick"><input type="checkbox" name="OK to text" value="Yes"><span id="oktext"></span></label>`},
+      + `<label class="tick"><input type="checkbox" name="OK to text" value="Yes"><span id="oktext"></span></label>`
+      + `<div class="chk">${pick('add_spouse', 'Want to add your spouse or partner? (optional)', ['Yes','No'])}<div id="sp" class="spbox" hidden>${line('Spouse or partner', 'Their name')}${line('Spouse cell', 'Their cell (optional)', 'tel')}${line('Spouse email', 'Their email (optional)', 'email')}</div></div>`},
   wish:{title:'Build your wish list', lead:'Tell me what you want, and homes that fit come to your inbox.', send:'Send my wish list', done:'Got it. I will get your search going and be in touch.',
     body:() => pick('Areas', 'Where do you want to live? Pick all that work.', ['Auburn','Opelika','Beauregard','Smiths Station','Loachapoka','Phenix City','Tuskegee','Valley'], true)
       + line('Other areas', 'Somewhere else? City, ZIP or neighborhood')
@@ -107,15 +108,18 @@ async function start(){
     <div class="err" id="err" role="alert"></div><button class="btn" id="send">${F.send}</button></form>${foot}`;
   const ok = document.getElementById('oktext');
   if(ok) ok.textContent = `Optional: I agree to get texts about homes and real estate from ${[c.name, c.company].filter(Boolean).join(', ')} at the cell number above. Message and data rates may apply. Reply STOP to end them.`;
-  document.getElementById('f').onchange = e => { const m = /^ok_(\w+)$/.exec(e.target.name || ''); if(!m) return;
+  document.getElementById('f').oninput = () => { document.getElementById('err').textContent = ''; };
+  document.getElementById('f').onchange = e => {
+    if(e.target.name === 'add_spouse'){ const x = document.getElementById('sp'); x.hidden = e.target.value !== 'Yes'; if(!x.hidden) x.querySelector('input').focus(); return; }
+    const m = /^ok_(\w+)$/.exec(e.target.name || ''); if(!m) return;
     const x = document.querySelector(`[data-new="${m[1]}"]`); x.hidden = e.target.value === 'yes'; if(!x.hidden) x.firstElementChild.focus(); };
   document.getElementById('f').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target), er = document.getElementById('err'), b = document.getElementById('send'), d = {}; er.textContent = '';
-    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k) || k.startsWith('ok_')) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
+    for(const k of new Set(f.keys())){ if(['name','email','phone','website'].includes(k) || k.startsWith('ok_') || k === 'add_spouse' || (k.startsWith('Spouse') && f.get('add_spouse') !== 'Yes')) continue; const v = f.getAll(k).map(x => String(x).trim()).filter(Boolean).join(', '); if(v) d[k] = v; }
     if(d['Other areas']){ d.Areas = [d.Areas, d['Other areas']].filter(Boolean).join(', '); delete d['Other areas']; }
     const g = k => String(f.get(k) || '').trim(), keep = on ? CHECK.map(x => x[0]).filter(k => on[k] && f.get('ok_' + k) === 'yes') : [], has = k => keep.includes(k) || g(k);
     const skip = on && CHECK.find(([k]) => on[k] && !f.get('ok_' + k)), empty = on && CHECK.find(([k]) => on[k] && f.get('ok_' + k) === 'no' && !g(k));
-    const bad = skip ? `Check your ${skip[1].toLowerCase()}: tap “Still right” or “Change”.` : empty ? `Type your new ${empty[1].toLowerCase()}, or tap “Still right”.` : (F.check && F.check(d)) || (!has('name') ? 'Please enter your name.' : KIND === 'wish' && !g('email') ? 'Please enter your email, so the homes have somewhere to go.' : !has('email') && !has('phone') ? 'Please enter your email or cell.' : d['OK to text'] && !has('phone') ? 'Add your cell to get texts, or uncheck the box.' : '');
+    const bad = skip ? `Check your ${skip[1].toLowerCase()}: tap “Still right” or “Change”.` : empty ? `Type your new ${empty[1].toLowerCase()}, or tap “Still right”.` : f.get('add_spouse') === 'Yes' && !d['Spouse or partner'] ? 'Type your spouse or partner’s name, or tap “No”.' : /[^0-9+() .x-]/.test(d['Spouse cell'] || '') ? 'Their phone number does not look right.' : d['Spouse email'] && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d['Spouse email']) ? 'Their email does not look right.' : (F.check && F.check(d)) || (!has('name') ? 'Please enter your name.' : KIND === 'wish' && !g('email') ? 'Please enter your email, so the homes have somewhere to go.' : !has('email') && !has('phone') ? 'Please enter your email or cell.' : d['OK to text'] && !has('phone') ? 'Add your cell to get texts, or uncheck the box.' : '');
     if(bad){ er.textContent = bad; return; }
     b.disabled = true;
     try{
