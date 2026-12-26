@@ -79,7 +79,8 @@ const FORMS = {
   update:{title:'Update your info', lead:'Fill in what has changed. It takes about a minute.', send:'Send my info', done:'Got it. Thanks for keeping me current.',
     body:on => (on ? checks(on) : who()) + line('Mailing address', 'Mailing address', 'text', 'autocomplete="street-address"') + line('Birthday', 'Birthday (optional)', 'date', 'autocomplete="bday"')
       + pick('Best way to reach me', 'Best way to reach you', ['Call','Text','Email'])
-      + pick('Served in the military', 'Have you served in the military? (optional)', ['Yes','My spouse has','No'])
+      + pick('Served in the military', 'Has anyone in your home served in the military? Pick all that fit. (optional)', ['I have','My spouse or partner','Someone else','No'], true)
+      + pick('Kind of work', 'What kind of work do you do? (optional)', ['Tech or IT','Teacher or school staff','Something else'])
       + `<label class="tick"><input type="checkbox" name="OK to text" value="Yes"><span id="oktext"></span></label>`
       + `<div class="chk">${pick('add_spouse', 'Want to add your spouse or partner? (optional)', ['Yes','No'])}<div id="sp" class="spbox" hidden>${line('Spouse or partner', 'Their name')}${line('Spouse cell', 'Their cell (optional)', 'tel')}${line('Spouse email', 'Their email (optional)', 'email')}</div></div>`},
   wish:{title:'Build your wish list', lead:'Tell me what you want, and homes that fit come to your inbox.', send:'Send my wish list', done:'Got it. I will get your search going and be in touch.',

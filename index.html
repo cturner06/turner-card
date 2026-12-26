@@ -202,7 +202,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 21;
+const BUILD = 22;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -1233,7 +1233,13 @@ const srcOf = c => [String((C.mail[c.id] || {}).src || '').trim()].filter(Boolea
 const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's');
 const pplN = n => plural(n, 'person', 'people');
 const campById = id => C.camps.find(c => c.id === id);
-const campAbout = c => c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
+/* Holidays: the same dates as card_holiday in the database. */
+const HOL = {newyear:['New Year’s Day', y => [1, 1]], mlk:['Martin Luther King Jr. Day', y => [1, 15, 1]], memorial:['Memorial Day', y => [5, 25, 1]], juneteenth:['Juneteenth', y => [6, 19]], july4:['Fourth of July', y => [7, 4]], labor:['Labor Day', y => [9, 1, 1]], veterans:['Veterans Day', y => [11, 11]], thanks:['Thanksgiving', y => [11, 22, 4]], xmas:['Christmas', y => [12, 25]]};
+const holName = h => (HOL[h] || ['Holiday'])[0];
+function holDate(h, y){ const [m, d, dow] = HOL[h][1](y), x = new Date(Date.UTC(y, m - 1, d, 12)); if(dow) x.setUTCDate(d + (dow + 7 - x.getUTCDay()) % 7); return x.toISOString().slice(0, 10); }
+function holNext(h, now = Date.now()){ const t = dayOf(now), y = +t.slice(0, 4), late = +new Date(now).toLocaleString('en-US', {timeZone: TZ, hour:'numeric', hourCycle:'h23'}) >= 19; return [holDate(h, y), holDate(h, y + 1)].find(d => d > t || (d === t && !late)); }
+const holPicks = c => [...W.hol].map(i => ({i, h:c.steps[i].h, on:holNext(c.steps[i].h)})).sort((a, b) => a.on < b.on ? -1 : 1);
+const campAbout = c => c.kind === 'holiday' ? plural(c.steps.length, 'holiday') + '. You pick which ones, and who' : c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
 /* Why one person cannot get a campaign, or '' when they can. The server checks all of this again, and asks BoldTrail right before each email. */
 const NO = {mail:'No email on file', off:'Opted out of email', bt:'Not in BoldTrail yet', busy:'Already getting this campaign', twin:'Same email as someone else', agent:'Other agents'};
 function whyNot(c, camp){
@@ -1258,8 +1264,8 @@ const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, 
 const steps3 = n => `<div class="steps">${['Who', 'What', 'Check'].map((t, i) => `<span class="${i === n ? 'on' : i < n ? 'ok' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}</span>`).join('')}</div>`;
 const mailOpts = first => ({first, form: CARD_HOME + 'form.html?u=' + formSlug() + '&f=', address: C.set.address || '[Your mailing address goes here]', stop: CARD_HOME + 'stop.html'});
 const mailPv = (e, first = 'Jordan') => `<div class="inbox"><i>CT</i><div><b>Chris Turner</b><span>${esc(mailFill(e.s, first) || 'No subject yet')}</span></div></div><div class="mailpv" aria-label="Email preview">${mailHtml({...e, s:e.s || 'No subject yet', t:e.t || 'Your message shows here.'}, mailOpts(first))}</div>`;
-const dayChips = (steps, i) => steps.length < 2 ? '' : `<div class="chips">${steps.map((e, n) => `<button class="chip ${i === n ? 'on' : ''}" data-act="cday" data-i="${n}">Day ${esc(e.d)}</button>`).join('')}</div>`;
-function footBar(r, act, label){ return `<div class="foot2"><span><b>${pplN(r.go.length)}</b>${r.skipped ? `<i>${r.skipped.toLocaleString()} left out</i>` : ''}</span><button class="btn pri" data-act="cgo" data-v="${act}" ${r.go.length ? '' : 'disabled'}>${label}</button></div>`; }
+const dayChips = (steps, i) => steps.length < 2 ? '' : `<div class="chips">${steps.map((e, n) => `<button class="chip ${i === n ? 'on' : ''}" data-act="cday" data-i="${n}">${e.h ? holName(e.h) : 'Day ' + esc(e.d)}</button>`).join('')}</div>`;
+function footBar(r, act, label, ready = true){ return `<div class="foot2"><span><b>${pplN(r.go.length)}</b>${r.skipped ? `<i>${r.skipped.toLocaleString()} left out</i>` : ''}</span><button class="btn pri" data-act="cgo" data-v="${act}" ${r.go.length && ready ? '' : 'disabled'}>${label}</button></div>`; }
 const addrBox = () => `<form class="ask" id="addrf"><b>Mailing address</b><span class="mute small">Marketing email has to show one at the bottom. A P.O. box or your office works.</span><label class="f">Address<input type="text" name="address" maxlength="200" value="${esc(C.set.address)}" autocomplete="street-address"></label><button class="btn pri">Save address</button></form>`;
 function wireAddr(){
   const f = $('#addrf'); if(!f) return;
@@ -1300,7 +1306,7 @@ function tabCamp(){
     ${C.set.address && !C.editAddr ? `<div class="sec" style="border:0">${li('Address on every email', C.set.address, '<button class="btn sm" data-act="caddr">Change</button>', {full:true})}</div>` : ''}`;
   wireAddr();
 }
-function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), src:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, more:false, ...o}; }
+function newSend(o = {}){ W = {mode:'group', every:false, lv:new Set(), st:new Set(), tag:new Set(), src:new Set(), area:new Set(), agents:false, pick:new Set(), one:null, ids:new Set(), camp:(C.camps.find(c => c.kind === 'series') || {}).id, i:0, when:'now', only:null, hol:new Set(), more:false, ...o}; }
 function useCamp(c){ newSend({camp:c.id}); (c.who || []).forEach(k => (LEVELKEY[k] ? W.lv : W.st).add(k)); }
 const chipSet = (k, list) => `<div class="chips">${list.map(v => `<button class="chip ${W[k].has(v[0]) ? 'on' : ''}" aria-pressed="${W[k].has(v[0])}" data-act="cchip" data-k="${k}" data-v="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>`;
 function countBy(fn){ const n = {}; S.contacts.forEach(c => fn(c).forEach(v => n[v] = (n[v] || 0) + 1)); return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]); }
@@ -1321,10 +1327,11 @@ function pickList(){
   el.innerHTML = all.slice(0, 40).map(c => { const no = whyNot(c); return li(c.full_name, [stageName(c.stage), areasOf(c)[0], no && NO[no]].filter(Boolean).join(' · '), `<span class="tk ${on(c) ? 'on' : ''}" aria-hidden="true">${on(c) ? '✓' : ''}</span>`, {act:'cpick', id:c.id, tag:lvTag(c)}); }).join('') + (all.length > 40 ? `<p class="mute small">Showing 40 of ${all.length.toLocaleString()}. Search to find the rest.</p>` : '') || '<p class="mute">No one matches.</p>';
 }
 function viewWhat(){
-  const list = C.camps.filter(c => c.kind === 'series'), c = campById(W.camp) || list[0], r = sift(), one = r.go.length === 1 ? r.go[0] : null;
+  const list = C.camps.filter(c => c.kind === 'series' || c.kind === 'holiday'), c = campById(W.camp) || list[0], r = sift(), one = r.go.length === 1 ? r.go[0] : null;
   if(!r.go.length && r.out.busy && r.skipped === r.out.busy.length) r.note = 'They are already getting this one. Pick another.';
   $('#main').innerHTML = steps3(1) + `<div class="sec">${list.map(x => `<button class="opt" data-act="ccamp" data-id="${x.id}" aria-pressed="${x === c}">`.replace('"opt"', x === c ? '"opt on"' : '"opt"') + `<b>${esc(x.name)}</b><span>${esc(campAbout(x))}</span></button>`).join('')}${r.note ? `<span class="small mute" role="status">${r.note}</span>` : ''}</div>
-    <div class="sec" style="border:0"><h2>What they get</h2>${dayChips(c.steps, W.i)}${mailPv(c.steps[W.i] || c.steps[0], one ? firstOf(one) : undefined)}</div>` + footBar(r, 'review', 'Next: check it');
+    ${c.kind === 'holiday' ? `<div class="sec"><h2>Which holidays</h2><div>${c.steps.map((e, i) => ({i, h:e.h, on:holNext(e.h)})).sort((a, b) => a.on < b.on ? -1 : 1).map(x => li(holName(x.h), fmtDate(x.on), `<span class="tk ${W.hol.has(x.i) ? 'on' : ''}" aria-hidden="true">${W.hol.has(x.i) ? '✓' : ''}</span>`, {act:'chol', id:String(x.i)})).join('')}</div><span class="mute small">Each one goes out at 9 AM that day.</span></div>` : ''}
+    <div class="sec" style="border:0"><h2>What they get</h2>${dayChips(c.steps, W.i)}${mailPv(c.steps[W.i] || c.steps[0], one ? firstOf(one) : undefined)}</div>` + footBar(r, 'review', c.kind === 'holiday' && !W.hol.size ? 'Pick a holiday' : 'Next: check it', c.kind !== 'holiday' || W.hol.size > 0);
 }
 const firstOf = c => String(c.full_name).trim().split(/\s+/)[0];
 /* Now, tomorrow at 9, or the next Monday at 9, on the clock in Auburn. */
@@ -1336,27 +1343,27 @@ function viewReview(){
   const r = sift(), n = r.go.length, c = campById(W.camp), e = W.only && c.steps[W.only[0]];
   $('#main').innerHTML = steps3(2) + `<div class="sec"><div class="bign"><b>${n.toLocaleString()}</b><span>${n === 1 ? 'person gets' : 'people get'} ${e ? 'one reminder, “' + esc(e.s) + '”' : 'the ' + esc(c.name) + ' campaign'}</span></div>${r.go.slice(0, 3).map(p => li(p.full_name, areasOf(p)[0] || p.email, lvTag(p))).join('')}${n > 3 ? `<button class="btn sm" data-act="call3">See all ${n.toLocaleString()}</button>` : ''}</div>
     ${r.skipped ? `<div class="sec"><h2>Left out</h2><div>${Object.entries(NO).filter(k => r.out[k[0]]).map(([k, t]) => { const x = r.out[k]; return li(t, x.slice(0, 3).map(p => p.full_name).join(', ') + (x.length > 3 ? ' and ' + (x.length - 3).toLocaleString() + ' more' : ''), `<b>${x.length.toLocaleString()}</b>`, {full:true}); }).join('')}</div></div>` : ''}
-    <div class="sec"><h2>When</h2><div class="chips">${[['now', 'Now'], ['am', 'Tomorrow 9 AM'], ['mon', 'Monday 9 AM']].map(w => `<button class="chip ${W.when === w[0] ? 'on' : ''}" aria-pressed="${W.when === w[0]}" data-act="cwhen" data-v="${w[0]}">${w[1]}</button>`).join('')}</div>${W.when === 'now' && quietNow() ? '<span class="mute small">Emails go out between 8 AM and 8 PM, so these start at 8 AM.</span>' : ''}</div>
+    ${c.kind === 'holiday' ? `<div class="sec"><h2>When</h2><div>${holPicks(c).map(x => li(holName(x.h), fmtDate(x.on) + ', 9 AM')).join('')}</div></div>` : `<div class="sec"><h2>When</h2><div class="chips">${[['now', 'Now'], ['am', 'Tomorrow 9 AM'], ['mon', 'Monday 9 AM']].map(w => `<button class="chip ${W.when === w[0] ? 'on' : ''}" aria-pressed="${W.when === w[0]}" data-act="cwhen" data-v="${w[0]}">${w[1]}</button>`).join('')}</div>${W.when === 'now' && quietNow() ? '<span class="mute small">Emails go out between 8 AM and 8 PM, so these start at 8 AM.</span>' : ''}</div>`}
     <div class="sec" style="border:0">${C.set.address ? '' : addrBox()}<button class="btn" data-act="ctest" data-from="review">Send me a test first</button><button class="btn pri" data-act="cfire" ${n && C.set.address ? '' : 'disabled'}>Send to ${pplN(n)}</button></div>`;
   wireAddr();
 }
 function viewSent(){
-  const d = W.done, now = W.when === 'now', mins = Math.ceil(d.people / 15);
-  $('#main').innerHTML = `<div class="sec" style="border:0"><div class="bign"><b>${d.people.toLocaleString()}</b><span>${now ? (d.people === 1 ? 'email' : 'emails') + (quietNow() ? ' set to start at 8 AM' : ' on the way') : 'set for ' + (W.when === 'am' ? 'tomorrow' : 'Monday') + ', 9 AM'}</span></div>
+  const d = W.done, hol = campById(W.camp).kind === 'holiday' ? holPicks(campById(W.camp)) : null, now = !hol && W.when === 'now', mins = Math.ceil(d.people / 15);
+  $('#main').innerHTML = `<div class="sec" style="border:0"><div class="bign"><b>${d.people.toLocaleString()}</b><span>${now ? (d.people === 1 ? 'email' : 'emails') + (quietNow() ? ' set to start at 8 AM' : ' on the way') : hol ? (d.people === 1 ? 'person' : 'people') + ' set for ' + plural(hol.length, 'holiday') + ', starting ' + holName(hol[0].h) + ', ' + fmtDate(hol[0].on) : 'set for ' + (W.when === 'am' ? 'tomorrow' : 'Monday') + ', 9 AM'}</span></div>
     <p class="mute" style="margin:0">${esc(campById(W.camp).name)}. Each one shows in that person’s history here.${now && mins > 2 && !quietNow() ? ' This takes about ' + mins + ' minutes.' : ''}</p><button class="btn" data-act="cundo">${now ? 'Stop this send' : 'Cancel this send'}</button><button class="btn pri" data-act="cdone">Done</button></div>`;
 }
 function viewLook(){
   const c = campById(PV.id); if(!c){ S.view = null; return render(); }
-  $('#main').innerHTML = `<div class="sec" style="border:0">${dayChips(c.steps, PV.i)}${mailPv(c.steps[PV.i] || c.steps[0])}<button class="btn" data-act="ctest" data-from="look">Send me this one as a test</button><div class="two"><button class="btn" data-act="cedit" data-id="${c.id}">Edit</button>${c.kind === 'series' ? `<button class="btn pri" data-act="cuse" data-id="${c.id}">Send this one</button>` : '<button class="btn" data-act="back">Done</button>'}</div></div>`;
+  $('#main').innerHTML = `<div class="sec" style="border:0">${dayChips(c.steps, PV.i)}${mailPv(c.steps[PV.i] || c.steps[0])}<button class="btn" data-act="ctest" data-from="look">Send me this one as a test</button><div class="two"><button class="btn" data-act="cedit" data-id="${c.id}">Edit</button>${c.kind === 'series' || c.kind === 'holiday' ? `<button class="btn pri" data-act="cuse" data-id="${c.id}">Send this one</button>` : '<button class="btn" data-act="back">Done</button>'}</div></div>`;
 }
 /* ---- writing a campaign ---- */
 const blankMail = d => ({d, s:'', t:'', btn:''});
 function viewMake(){
   $('#main').innerHTML = `<div class="sec"><label class="f">Campaign name<input type="text" id="bn" maxlength="60" placeholder="First-time buyers" value="${esc(B.name)}"></label>
-      ${B.id ? '' : `<label class="f">Start from<select id="bf"><option value="">Blank</option>${C.camps.map(c => `<option value="${c.id}" ${B.from === c.id ? 'selected' : ''}>A copy of ${esc(c.name)}</option>`).join('')}</select></label>`}
+      ${B.id ? '' : `<label class="f">Start from<select id="bf"><option value="">Blank</option>${C.camps.filter(c => c.kind !== 'holiday').map(c => `<option value="${c.id}" ${B.from === c.id ? 'selected' : ''}>A copy of ${esc(c.name)}</option>`).join('')}</select></label>`}
       ${B.kind === 'series' ? `<h2>Who it’s for</h2><div class="chips">${LEVELS.concat(STAGES).map(k => `<button class="chip ${B.who.includes(k[0]) ? 'on' : ''}" aria-pressed="${B.who.includes(k[0])}" data-act="bwho" data-v="${k[0]}">${k[1]}</button>`).join('')}</div><span class="mute small">These come already picked when you send. You can change them each time.</span>` : ''}</div>
-    ${B.steps.map((e, i) => `<div class="sec be" data-i="${i}"><div class="row"><h2 class="grow">Email ${i + 1}</h2>${B.steps.length > 1 ? `<button class="btn sm" data-act="bdel" data-i="${i}" aria-label="Remove email ${i + 1}">Remove</button>` : ''}</div>
-      <div class="bd"><label class="f">Send on day<input type="text" inputmode="numeric" maxlength="3" data-b="d" value="${esc(e.d)}"></label><label class="f">Button<select data-b="btn"><option value="">No button</option>${Object.entries(MAILBTN).map(([k, n]) => `<option value="${k}" ${e.btn === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    ${B.steps.map((e, i) => `<div class="sec be" data-i="${i}"><div class="row"><h2 class="grow">${e.h ? holName(e.h) : 'Email ' + (i + 1)}</h2>${B.steps.length > 1 && !e.h ? `<button class="btn sm" data-act="bdel" data-i="${i}" aria-label="Remove email ${i + 1}">Remove</button>` : ''}</div>
+      <div class="${e.h ? 'col' : 'bd'}">${e.h ? '' : `<label class="f">Send on day<input type="text" inputmode="numeric" maxlength="3" data-b="d" value="${esc(e.d)}"></label>`}<label class="f">Button<select data-b="btn"><option value="">No button</option>${Object.entries(MAILBTN).map(([k, n]) => `<option value="${k}" ${e.btn === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <label class="lbl" style="min-height:44px"><span class="grow">Show my photo</span><input type="checkbox" class="sw" role="switch" data-b="pic" ${e.pic ? 'checked' : ''}></label>
       <label class="f">Subject<input type="text" data-b="s" maxlength="150" value="${esc(e.s)}"></label><label class="f">Message<textarea data-b="t" rows="6" maxlength="5000">${esc(e.t)}</textarea></label>
       <button class="btn sm" data-act="bpv" data-i="${i}" aria-expanded="${B.pv === i}">${B.pv === i ? 'Hide preview' : 'Preview this email'}</button><div class="bp">${B.pv === i ? mailPv(e) : ''}</div></div>`).join('')}
@@ -1442,6 +1449,7 @@ const CRMACT = {
   cgo(b){ openView(b.dataset.v); }, cmode(b){ W.mode = b.dataset.v; S.q2 = ''; render(); }, cevery(){ W.every = !W.every; redraw(); }, cmore(){ W.more = true; redraw(); },
   cchip(b){ const s = W[b.dataset.k], v = b.dataset.v; s.has(v) ? s.delete(v) : s.add(v); redraw(); },
   cpick(b){ const id = b.dataset.id; if(W.mode === 'one') W.one = W.one === id ? null : id; else W.pick.has(id) ? W.pick.delete(id) : W.pick.add(id); const y = scrollY; pickList(); $('#cfoot').innerHTML = footBar(sift(), 'what', 'Next: pick the campaign'); scrollTo(0, y); },
+  chol(b){ const i = +b.dataset.id; if(W.hol.has(i)) W.hol.delete(i); else W.hol.add(i); W.i = i; redraw(); },
   ccamp(b){ W.camp = b.dataset.id; W.i = 0; redraw(); }, cwhen(b){ W.when = b.dataset.v; redraw(); },
   call3(){
     const draw = () => { const r = sift(); openSheet(`${sheetTop(pplN(r.go.length))}<div>${r.go.slice(0, 500).map(p => li(p.full_name, [stageName(p.stage), areasOf(p)[0], p.email].filter(Boolean).join(' · '), `<button class="x" data-off="${p.id}" aria-label="Take ${esc(p.full_name)} off">×</button>`, {tag:lvTag(p)})).join('')}</div>`);
@@ -1449,13 +1457,13 @@ const CRMACT = {
       sheetEl.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { const y = sheetEl.firstChild.scrollTop; W = {...W, mode:'list', who:whoText() || W.who, ids:new Set(r.go.filter(p => p.id !== b.dataset.off).map(p => p.id)), left:W.left || r.out}; draw(); sheetEl.firstChild.scrollTop = y; }); };
     draw();
   },
-  ctest(b){ if(S.view === 'look'){ const c = campById(PV.id); campTest(c.steps[PV.i], b); } else { const c = campById(W.camp); campTest(c.steps[W.only ? W.only[0] : 0], b); } },
+  ctest(b){ if(S.view === 'look'){ const c = campById(PV.id); campTest(c.steps[PV.i], b); } else { const c = campById(W.camp); campTest(c.steps[W.only ? W.only[0] : c.kind === 'holiday' && W.hol.size ? holPicks(c)[0].i : 0], b); } },
   cfire(b){ const n = sift().go.length; twoTap(b, 'Tap again to send to ' + pplN(n), async () => {
     const r = sift(); b.disabled = true; b.textContent = 'Setting it up…';
-    try{ const d = await startSend({p_campaign:W.camp, p_contacts:r.go.map(c => c.id), p_at:whenAt(W.when), p_who:whoText() || W.who || (r.go.length === 1 ? r.go[0].full_name : ''), p_left:Object.fromEntries(Object.entries(r.out).map(x => [x[0], x[1].length])), p_steps:W.only}); W.done = d; S.view = 'sent'; history.replaceState({tab:'crm', crm:'camp', view:'sent'}, ''); render(); scrollTo(0, 0); afterSend(); }
+    try{ const d = await startSend({p_campaign:W.camp, p_contacts:r.go.map(c => c.id), p_at:whenAt(W.when), p_who:whoText() || W.who || (r.go.length === 1 ? r.go[0].full_name : ''), p_left:Object.fromEntries(Object.entries(r.out).map(x => [x[0], x[1].length])), p_steps:campById(W.camp).kind === 'holiday' ? holPicks(campById(W.camp)).map(x => x.i) : W.only}); W.done = d; S.view = 'sent'; history.replaceState({tab:'crm', crm:'camp', view:'sent'}, ''); render(); scrollTo(0, 0); afterSend(); }
     catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Send to ' + pplN(n); }
   }); },
-  async cundo(b){ b.disabled = true; try{ need(await sb.rpc('card_send_set', {p_id:W.done.id, p_state:'cancelled'})); toast(W.when === 'now' ? 'Stopped. Any already on the way still land.' : 'Cancelled. Nothing went out.'); CRMACT.cdone(); }catch(e){ toast(e.message); b.disabled = false; } },
+  async cundo(b){ b.disabled = true; try{ need(await sb.rpc('card_send_set', {p_id:W.done.id, p_state:'cancelled'})); toast(W.when === 'now' && !W.hol.size ? 'Stopped. Any already on the way still land.' : 'Cancelled. Nothing went out.'); CRMACT.cdone(); }catch(e){ toast(e.message); b.disabled = false; } },
   cdone(){ W = null; S.view = null; S.crm = 'camp'; mark(); render(); scrollTo(0, 0); afterSend(); },
   async cpause(b){ b.disabled = true; try{ need(await sb.rpc('card_send_set', {p_id:b.dataset.id, p_state:b.dataset.v})); toast(b.dataset.v === 'on' ? 'Running again' : 'Paused'); await loadCrm(); redraw(); }catch(e){ toast(e.message); b.disabled = false; } },
   cstop(b){ twoTap(b, 'Sure?', async () => { try{ need(await sb.rpc('card_send_set', {p_id:b.dataset.id, p_state:'cancelled'})); toast('Stopped. No more emails go out from it.'); await loadCrm(); redraw(); }catch(e){ toast(e.message); } }); },
@@ -1596,9 +1604,10 @@ function drawForms(){
   el.innerHTML = `<h2>To review (${open.length})</h2>${open.length ? open.map(formCard).join('') : '<span class="mute">Nothing waiting. Answers land here when a client sends a form.</span>'}${done.length ? `<h2>Done (${done.length})</h2>${done.slice(0, 50).map(formCard).join('')}` : ''}`;
 }
 async function formSet(x, p){ need(await sb.from('card_forms').update(p).eq('id', x.id)); Object.assign(x, p); }
-const VETTAG = {'Yes':'Veteran', 'My spouse has':'Veteran-spouse'}; // tags, so they can be picked as a group
-const vetTags = (x, old) => { const t = VETTAG[(x.data || {})['Served in the military']]; return t && !old.includes(t) ? [...old, t] : old; };
-const addHouse = async (id, d) => { if(d['Spouse or partner']) need(await sb.rpc('card_household_add', {p_contact:id, p_name:d['Spouse or partner'], p_email:d['Spouse email'] || '', p_phone:d['Spouse cell'] || '', p_tag:d['Served in the military'] === 'My spouse has' ? 'Veteran' : ''})); };
+const FORMTAG = {'I have':'Veteran', 'My spouse or partner':'Veteran-household', 'Someone else':'Veteran-household', 'Tech or IT':'Tech', 'Teacher or school staff':'Teacher'}; // tags, so they can be picked as a group
+const answersTo = (d, k) => String((d || {})[k] || '').split(', ');
+const vetTags = (x, old) => [...new Set([...old, ...answersTo(x.data, 'Served in the military').concat(answersTo(x.data, 'Kind of work')).map(a => FORMTAG[a]).filter(Boolean)])];
+const addHouse = async (id, d) => { if(d['Spouse or partner']) need(await sb.rpc('card_household_add', {p_contact:id, p_name:d['Spouse or partner'], p_email:d['Spouse email'] || '', p_phone:d['Spouse cell'] || '', p_tag:answersTo(d, 'Served in the military').includes('My spouse or partner') ? 'Veteran' : ''})); };
 const formNote = x => (FORMS[x.kind] + Object.entries(x.data || {}).map(a => `\n${a[0]}: ${a[1]}`).join('')).slice(0, 1000);
 async function formSave(b, fn, msg){
   const x = S.forms.find(k => k.id === b.dataset.id); if(!x) return; b.disabled = true;
