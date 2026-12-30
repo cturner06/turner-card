@@ -70,7 +70,7 @@ const $ = q => document.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need = r => { if (r.error) throw r.error; return r.data; };
 const one = r => { const d = need(r); if (!d?.length) throw new Error('That was not saved. Sign in again and retry.'); return d[0]; };
-let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], msgs: [], houses: [], act: [], set: {}, phone: true, buzz: true, view: {}, cur: null, link: null };
+let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], msgs: [], houses: [], act: [], set: {}, phone: true, buzz: true, view: {}, cur: null, link: null, rent: {}, rv: null };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
 const fmt = (d, o) => new Date(d).toLocaleString('en-US', { timeZone: TZ, ...o });
 const month = m => new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -84,11 +84,11 @@ const web = v => { v = v.trim(); return !v || /^https?:\/\//i.test(v) ? v : 'htt
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load the sign-in code. Check your connection.')); document.head.append(s); });
 
 async function pull() {
-  const [c, e, r, p, q, s, m, h, a, d, w, v] = await Promise.all([
+  const [c, e, r, p, q, s, m, h, a, d, w, v, rv] = await Promise.all([
     sb.from('port_clients').select('*').order('name'), sb.from('port_events').select('*').order('starts_at'), sb.from('port_resources').select('*').order('created_at', { ascending: false }),
     sb.from('port_reports').select('*').order('month', { ascending: false }), sb.from('port_searches').select('*').order('created_at'), sb.from('port_settings').select('*'),
-    sb.from('port_messages').select('*').order('id', { ascending: false }).limit(1000), sb.from('port_houses').select('*').order('created_at', { ascending: false }), sb.from('card_activity').select('id,client_id,body,at').not('client_id', 'is', null).order('id', { ascending: false }).limit(1000), sb.from('card_push_devices').select('id').limit(1), sb.from('card_alerts').select('clients'), sb.rpc('port_area_view')]);
-  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {}, msgs: need(m).reverse(), houses: need(h), act: need(a), phone: d.error || d.data.length > 0, buzz: w.error || !!w.data[0]?.clients, view: v.error ? {} : v.data || {} });
+    sb.from('port_messages').select('*').order('id', { ascending: false }).limit(1000), sb.from('port_houses').select('*').order('created_at', { ascending: false }), sb.from('card_activity').select('id,client_id,body,at').not('client_id', 'is', null).order('id', { ascending: false }).limit(1000), sb.from('card_push_devices').select('id').limit(1), sb.from('card_alerts').select('clients'), sb.rpc('port_area_view'), sb.rpc('port_rent_view')]);
+  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {}, msgs: need(m).reverse(), houses: need(h), act: need(a), phone: d.error || d.data.length > 0, buzz: w.error || !!w.data[0]?.clients, view: v.error ? {} : v.data || {}, rv: rv.error ? null : rv.data });
 }
 async function boot() {
   try {
@@ -162,7 +162,7 @@ function shared(id) {
     <div class="sec"><h2>Resources</h2><div>${re.map(reRow).join('') || '<p class="mute">Nothing shared yet.</p>'}</div>${reForm()}</div>`;
 }
 const LEVEL = { client: 'Client', invited: 'Invited' };
-const nav = () => `<div class="top"><h1>Client portal</h1><a class="lnk" style="display:inline-flex;align-items:center" href="./">Digital Card</a></div><div class="seg">${[['clients', 'Clients'], ['everyone', 'For everyone'], ['reports', 'Area reports']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join('')}</div>`;
+const nav = () => `<div class="top"><h1>Client portal</h1><a class="lnk" style="display:inline-flex;align-items:center" href="./">Digital Card</a></div><div class="seg">${[['clients', 'Clients'], ['everyone', 'For everyone'], ['reports', 'Area reports'], ['rentals', 'Rentals']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join('')}</div>`;
 /* Areas and price start from what the client answered in Digital Card and follow it when it changes, until you set your own. */
 const usd = n => '$' + Number(n).toLocaleString(), said = s => '\u201c' + esc(s) + '\u201d', orange = s => `<p class="small" style="color:var(--acc)">${s}</p>`;
 const useTheirs = (k, on) => on ? `<button class="lnk" data-theirs="${k}">Use their answer</button>` : '';
@@ -188,6 +188,7 @@ function clientPage(c) {
   <div class="sec" style="padding-top:0"><h1>${esc(c.name)}</h1><p class="mute">${esc(c.email)} · ${c.last_seen_at ? 'last opened ' + fmt(c.last_seen_at, { month: 'short', day: 'numeric' }) : 'has not signed in yet'}</p>
     <div class="seg in">${Object.entries(LEVEL).map(([k, n]) => `<button data-level="${k}" aria-pressed="${c.level === k}">${n}</button>`).join('')}</div>
     <p class="small mute">${c.level === 'invited' ? 'Sees the monthly report, chat, homes, calendar and resources.' : 'Sees the monthly report only. Chat, dates and resources stay hidden until you invite them.'}</p></div>
+  ${c.level === 'invited' && S.rv ? `<div class="sec"><h2>Rentals</h2><button class="btn" data-rentals="${c.rentals ? '' : 1}">${c.rentals ? 'Stop their rental look-up' : 'Let them look up rentals'}</button><p class="small mute">${c.rentals ? S.set.rentals_on ? 'They can search homes for rent on their Homes tab.' : 'Allowed, but rentals are switched off for every client. Turn them on under Rentals.' : 'They do not see rentals.'}</p></div>` : ''}
   ${talk(c)}
   <div class="sec"><h2>Sign-in link</h2>${c.active ? `<div class="two"><button class="btn pri" data-invite="1">Email it</button><button class="btn" data-invite="">Get link to text</button></div>${l ? `<p class="${l.error ? 'err' : 'mute'}">${l.sent ? 'Sent to ' + esc(c.email) + '.' : l.error ? esc(l.error) + '. Send this link yourself.' : 'Works once, within 7 days.'}</p>${l.sent ? '' : `<div class="copy"><input id="lk" readonly value="${esc(l.link)}" aria-label="Sign-in link"><button class="btn" data-copy>Copy</button></div>`}` : ''}` : '<p class="mute">Turn this client back on to send a link.</p>'}</div>
   <div class="sec"><h2>Areas</h2><form data-form="areas"><div class="row"><input name="areas" class="grow" value="${esc(c.areas.join(', '))}" aria-label="Areas for the monthly report" placeholder="Auburn, 36801"><button class="btn">Save</button></div></form>${areaFrom(c)}${c.areas.length ? '' : `<p class="small" style="color:var(--acc)">No area yet, so their page has no report.${S.reports.length ? ' Reports so far: ' + esc([...new Set(S.reports.map(r => r.area))].join(', ')) + '.' : ''}</p>`}</div>
@@ -198,7 +199,22 @@ function clientPage(c) {
   ${shared(c.id)}
   <div class="sec" style="border:0"><button class="btn" data-active="${c.active ? '' : 1}">${c.active ? 'Shut off access' : 'Turn access back on'}</button><p class="small mute">${c.active ? 'Signs them out everywhere right away. Nothing is deleted.' : ''}</p><button class="lnk bad" data-del="port_clients" data-id="${c.id}">Remove</button><p class="small mute">Remove deletes this client from the portal for good, with their chat, dates and files. Their contact in Digital Card stays.</p></div>`;
 }
+/* ---------- rentals ---------- */
+const rentRow = h => `<div class="li"><div class="grow"><b style="white-space:normal">${usd(h.price)} · ${esc(h.address)}</b><div class="m full">${esc([h.city + ' ' + h.zip, h.beds === 0 ? 'studio' : h.beds && +h.beds + ' bed', h.baths && +h.baths + ' bath', h.sqft && Number(h.sqft).toLocaleString() + ' sq ft', h.office, h.listed && 'listed ' + fmt(h.listed + 'T18:00:00Z', { month: 'short', day: 'numeric' })].filter(Boolean).join(' · '))}</div></div></div>`;
+const estimate = e => e.rent ? `<p style="margin-top:12px"><b>${usd(e.rent)} a month</b>${e.low && e.high ? `, likely ${usd(e.low)} to ${usd(e.high)}` : ''}</p>${e.near.length ? `<p class="small mute">Compared with:</p>${e.near.map(n => `<div class="li"><div class="grow"><b style="white-space:normal">${n.price ? usd(n.price) + ' · ' : ''}${esc(n.address)}</b><div class="m full">${esc([n.beds && +n.beds + ' bed', n.baths && +n.baths + ' bath', n.sqft && Number(n.sqft).toLocaleString() + ' sq ft', n.miles != null && n.miles + ' miles away'].filter(Boolean).join(' · '))}</div></div></div>`).join('')}` : ''}<p class="small mute">RentCast's estimate on ${fmt(e.at, { month: 'short', day: 'numeric' })}. It is not an appraisal.</p>` : '<p class="mute" style="margin-top:12px">RentCast has no estimate for that address.</p>';
+const TYPES = [['Single Family', 'House'], ['Townhouse', 'Townhouse'], ['Condo', 'Condo'], ['Apartment', 'Apartment'], ['Manufactured', 'Mobile home'], ['Multi-Family', 'Two to four units']];
+function rentals() {
+  const v = S.rv, q = S.rent.q || {}, f = S.rent.found, a = S.rent.eq || {}, on = S.set.rentals_on;
+  if (!v) return '<p class="sec mute">Rentals are not set up yet.</p>';
+  return `<div class="sec"><h2>Homes for rent</h2><form data-form="rent"><label class="f">City, ZIP code or county<input name="place" value="${esc(q.place)}" list="rp" maxlength="100" placeholder="Auburn" required><datalist id="rp">${v.places.map(p => `<option value="${esc(p.key)}">`).join('')}</datalist></label><div class="two"><label class="f">Highest rent<input name="max" inputmode="numeric" value="${q.max ? usd(q.max) : ''}" placeholder="No maximum"></label><label class="f">Bedrooms, at least<input name="beds" inputmode="numeric" value="${esc(q.beds)}" placeholder="Any"></label></div><button class="btn pri">Search rentals</button></form>
+    ${v.places.length ? `<p class="small mute">Free to search again this week: ${esc(v.places.map(p => p.key).join(', '))}.</p>` : ''}
+    ${f ? `<p style="margin-top:12px"><b>${f.total} rental${f.total === 1 ? '' : 's'}</b> in ${esc(f.place)}, checked ${when(f.at)}</p>${f.homes.map(rentRow).join('')}${f.total > f.homes.length ? `<p class="small mute">Showing the ${f.homes.length} lowest prices.</p>` : ''}${f.cut ? '<p class="small mute">RentCast sends 500 at a time, so this place may have more. Try a city or ZIP code.</p>' : ''}` : ''}</div>
+  <div class="sec"><h2>What would it rent for?</h2><form data-form="est"><label class="f">Whole address<input name="address" value="${esc(a.address)}" maxlength="150" placeholder="123 Main St, Opelika, AL 36801" required></label><div class="two"><label class="f">Bedrooms<input name="beds" inputmode="numeric" value="${esc(a.beds)}"></label><label class="f">Bathrooms<input name="baths" inputmode="decimal" value="${esc(a.baths)}"></label><label class="f">Square feet<input name="sqft" inputmode="numeric" value="${esc(a.sqft)}"></label><label class="f">Type<select name="type"><option value="">Not sure</option>${TYPES.map(([k, n]) => `<option value="${k}" ${a.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><button class="btn pri">Estimate the rent</button></form>${S.rent.est ? estimate(S.rent.est) : ''}</div>
+  <div class="sec" style="border:0"><h2>Clients and limits</h2><button class="btn" data-renton="${on ? '' : 1}">${on ? 'Turn rentals off for clients' : 'Turn rentals on for clients'}</button><p class="small mute">${on ? 'On for the invited clients you allow on their own page.' : 'Off. Only you can look up rentals.'}</p>
+    <form data-form="rentcap"><label class="f">Rental look-ups in any 31 days<input name="cap" inputmode="numeric" value="${esc(S.set.rent_cap)}" required></label><button class="btn">Save</button></form><p class="small mute">Used ${v.used} of ${S.set.rent_cap}. Emails and rentals together: ${v.all} of ${v.cap ?? 0} RentCast requests. Both stop at their limit.</p></div>`;
+}
 const TABS = {
+  rentals,
   clients: () => `<div class="sec">${S.add ? `<h2>Add ${esc(S.add.full_name)}</h2>${addForm(S.add)}` : `<details><summary>Add a client</summary><label class="f">Find them in your contacts<input type="search" id="find" placeholder="Name or email" autocomplete="off"></label><div id="hits"></div></details>`}</div>
     <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}${c.areas_from === 'profile' && c.asked?.miss?.length ? ' · check their area' : ''}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${fresh(c.id) ? fresh(c.id) + ' new' : c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
   everyone: () => `<p class="sec mute">Every invited client sees these.</p>${shared(null)}<div class="sec" style="border:0"><h2>Home search site</h2><form data-form="site"><label class="f">Your BoldTrail website<input name="url" inputmode="url" value="${esc(S.set.search_url)}" placeholder="https://"></label><button class="btn">Save</button></form><p class="small mute">MLS listings in the portal are ${S.set.listings_on ? 'on' : 'off until the MLS says yes. Until then, Search homes opens this site'}.</p></div>`,
@@ -224,6 +240,9 @@ const call = async body => {
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
 };
 const FORMS = {
+  rent: async f => { const q = { place: f.get('place').trim(), max: num(f.get('max')), beds: num(f.get('beds')) }; S.rent.q = q; S.rent.found = null; S.rent.found = await call({ op: 'rents', ...q }); },
+  est: async f => { const q = { address: f.get('address').trim(), beds: num(f.get('beds')), baths: Number(f.get('baths')) || null, sqft: num(f.get('sqft')), type: f.get('type') }; S.rent.eq = q; S.rent.est = null; S.rent.est = await call({ op: 'rent_value', ...q }); },
+  rentcap: async f => { const n = Number(f.get('cap').replace(/[^\d]/g, '') || NaN); if (!(n >= 0 && n <= 5000)) throw new Error('Type a number from 0 to 5,000.'); one(await sb.from('port_settings').update({ rent_cap: n }).eq('owner_id', me).select()); },
   say: async f => { const j = await call({ op: 'say', client_id: S.cur, body: f.get('body') }); setTimeout(() => toast(j.error ? 'Message saved, but the email did not go out' : j.emailed ? 'Sent, and emailed them a link' : 'Sent')); },
   client: async f => { const r = one(await sb.from('port_clients').insert({ contact_id: f.get('contact_id') || null, name: f.get('name').trim(), email: f.get('email').trim().toLowerCase(), level: f.get('level'), areas: areas(f.get('areas')) }).select()); S.cur = r.id; S.add = null; S.link = S.wish = null; return true; },
   price: async f => { const lo = num(f.get('min')), hi = num(f.get('max')); if (lo && hi && lo > hi) throw new Error('The lowest price is above the highest.'); one(await sb.from('port_clients').update({ price_min: lo, price_max: hi, price_from: 'hand' }).eq('id', S.cur).select()); },
@@ -242,7 +261,7 @@ const FORMS = {
   },
   site: async f => { const v = f.get('url').trim(); one(await sb.from('port_settings').update({ search_url: v ? web(v).replace(/^http:/i, 'https:') : '' }).eq('owner_id', me).select()); }
 };
-const SAID = { client: 'Client added', areas: 'Areas saved', price: 'Price range saved', event: 'Date added', resource: 'Shared', report: 'Report saved', site: 'Saved' };
+const SAID = { client: 'Client added', areas: 'Areas saved', price: 'Price range saved', event: 'Date added', resource: 'Shared', report: 'Report saved', site: 'Saved', rentcap: 'Saved' };
 app.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.form, f = new FormData(e.target); run(e.target.querySelector('.btn'), () => FORMS[k](f), SAID[k]); });
 let ft; app.addEventListener('input', e => {
   if (e.target.id !== 'find') return; clearTimeout(ft); const q = e.target.value.replace(/[%,()"\\*]/g, ' ').trim();
@@ -259,6 +278,8 @@ app.addEventListener('click', e => {
   else if (d.open) { S.cur = d.open; S.link = S.wish = null; draw(true); }
   else if (d.add) { const had = S.clients.find(c => c.contact_id === d.add); if (had) S.cur = had.id; else S.add = S.hits.find(c => c.id === d.add); draw(true); }
   else if (d.level) set({ level: d.level });
+  else if ('rentals' in d) set({ rentals: !!d.rentals }, d.rentals ? 'They can look up rentals' : 'Rentals hidden from them');
+  else if ('renton' in d) run(b, async () => one(await sb.from('port_settings').update({ rentals_on: !!d.renton }).eq('owner_id', me).select()), d.renton ? 'Rentals are on for clients you allow' : 'Rentals are off for clients');
   else if ('active' in d) set({ active: !!d.active }, d.active ? 'Access is on. Send a new link.' : 'Access shut off');
   else if ('invite' in d) run(b, async () => {
     const j = await call({ op: 'invite', client_id: S.cur, send: !!d.invite }); S.link = { id: S.cur, ...j };
@@ -278,7 +299,7 @@ app.addEventListener('click', e => {
   }
 });
 /* ---------- feedback: a note becomes a planner task tagged Feedback, on the Client portal list. The page is a screen name, never a client's name. ---------- */
-const fbWhere = () => 'Client portal, ' + (S.cur ? 'Client page' : { clients: 'Clients', everyone: 'For every client', reports: 'Reports' }[S.tab] || 'Your side');
+const fbWhere = () => 'Client portal, ' + (S.cur ? 'Client page' : { clients: 'Clients', everyone: 'For every client', reports: 'Reports', rentals: 'Rentals' }[S.tab] || 'Your side');
 $('#fb').onclick = () => { $('#fbw').textContent = `From ${fbWhere()}. Saves to Turner Jones Management Group in your planner.`; $('#fberr').textContent = ''; $('#fbd').showModal(); $('#fbt').focus(); };
 $('#fbok').onclick = async e => {
   const b = e.currentTarget, t = $('#fbt'), v = t.value.replace(/\s+/g, ' ').trim(); if (!v) return t.focus(); b.disabled = true; $('#fberr').textContent = '';
