@@ -70,7 +70,7 @@ const $ = q => document.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const need = r => { if (r.error) throw r.error; return r.data; };
 const one = r => { const d = need(r); if (!d?.length) throw new Error('That was not saved. Sign in again and retry.'); return d[0]; };
-let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], msgs: [], houses: [], act: [], set: {}, cur: null, link: null };
+let sb, me, tt, S = { tab: 'clients', clients: [], events: [], resources: [], reports: [], searches: [], msgs: [], houses: [], act: [], set: {}, phone: true, buzz: true, view: {}, cur: null, link: null };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
 const fmt = (d, o) => new Date(d).toLocaleString('en-US', { timeZone: TZ, ...o });
 const month = m => new Date(m + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -84,11 +84,11 @@ const web = v => { v = v.trim(); return !v || /^https?:\/\//i.test(v) ? v : 'htt
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load the sign-in code. Check your connection.')); document.head.append(s); });
 
 async function pull() {
-  const [c, e, r, p, q, s, m, h, a] = await Promise.all([
+  const [c, e, r, p, q, s, m, h, a, d, w, v] = await Promise.all([
     sb.from('port_clients').select('*').order('name'), sb.from('port_events').select('*').order('starts_at'), sb.from('port_resources').select('*').order('created_at', { ascending: false }),
     sb.from('port_reports').select('*').order('month', { ascending: false }), sb.from('port_searches').select('*').order('created_at'), sb.from('port_settings').select('*'),
-    sb.from('port_messages').select('*').order('id', { ascending: false }).limit(1000), sb.from('port_houses').select('*').order('created_at', { ascending: false }), sb.from('card_activity').select('id,client_id,body,at').not('client_id', 'is', null).order('id', { ascending: false }).limit(1000)]);
-  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {}, msgs: need(m).reverse(), houses: need(h), act: need(a) });
+    sb.from('port_messages').select('*').order('id', { ascending: false }).limit(1000), sb.from('port_houses').select('*').order('created_at', { ascending: false }), sb.from('card_activity').select('id,client_id,body,at').not('client_id', 'is', null).order('id', { ascending: false }).limit(1000), sb.from('card_push_devices').select('id').limit(1), sb.from('card_alerts').select('clients'), sb.rpc('port_area_view')]);
+  Object.assign(S, { clients: need(c), events: need(e), resources: need(r), reports: need(p), searches: need(q), set: need(s)[0] || {}, msgs: need(m).reverse(), houses: need(h), act: need(a), phone: d.error || d.data.length > 0, buzz: w.error || !!w.data[0]?.clients, view: v.error ? {} : v.data || {} });
 }
 async function boot() {
   try {
@@ -126,13 +126,15 @@ const fullMls = f => {
   <dl class="mls">${rows.map(([n, v, k]) => `<div><dt>${esc(n)}</dt><dd>${/email$/.test(k) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : /phone$/.test(k) ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : /^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : esc(v)}</dd></div>`).join('')}${hist.length ? `<div><dt>Price history</dt><dd>${hist.map(x => `$${Number(x.pricechange).toLocaleString()} on ${day(x.dateofchange)}`).join('<br>')}</dd></div>` : ''}</dl></details>`;
 };
 const houseRow = h => { const m = h.mls, u = /^https?:/i.test(h.url) ? h.url : ''; return `<div class="li" style="align-items:flex-start">${m?.photo && /^https:/.test(m.photo) ? `<img src="${esc(m.photo)}" alt="" width="84" height="60" style="object-fit:cover;border-radius:8px;flex:none;margin-top:4px" loading="lazy">` : ''}<div class="grow"><b style="white-space:normal">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(h.address || 'Their link')}</a>` : esc(h.address)}</b>
-  <div class="m full">${m ? `<span style="color:var(--text)">$${Number(m.price).toLocaleString()}${m.was ? ` (was $${Number(m.was).toLocaleString()})` : ''} · ${esc(m.status)}</span><br>${esc([m.beds && +m.beds + ' bed', m.baths && +m.baths + ' bath', m.sqft && Number(m.sqft).toLocaleString() + ' sq ft', m.year && 'built ' + m.year, m.acres && +m.acres + ' acres'].filter(Boolean).join(' · '))}<br>${esc(['MLS ' + (m.mlsid || ''), m.agent, m.broker].filter(Boolean).join(' · '))}<br>Checked ${when(h.looked_at)}` : h.looked_at ? 'Not on the market in your MLS. Checked ' + when(h.looked_at) : 'MLS details fill in at the next check'} · sent ${fmt(h.created_at, { month: 'short', day: 'numeric' })}</div></div><button class="lnk bad" data-del="port_houses" data-id="${h.id}" aria-label="Remove ${esc(h.address || 'their link')}">Remove</button></div>${m?.full ? fullMls(m.full) : ''}`; };
+  <div class="m full">${m ? `<span style="color:var(--text)">$${Number(m.price).toLocaleString()}${m.was ? ` (was $${Number(m.was).toLocaleString()})` : ''} · ${esc(m.status)}</span><br>${esc([m.beds && +m.beds + ' bed', m.baths && +m.baths + ' bath', m.sqft && Number(m.sqft).toLocaleString() + ' sq ft', m.year && 'built ' + m.year, m.acres && +m.acres + ' acres'].filter(Boolean).join(' · '))}<br>${esc(['MLS ' + (m.mlsid || ''), m.agent, m.broker].filter(Boolean).join(' · '))}<br>Checked ${when(h.looked_at)}` : h.looked_at ? 'Not on the market in your MLS. Checked ' + when(h.looked_at) : 'No MLS details yet'} · sent ${fmt(h.created_at, { month: 'short', day: 'numeric' })}</div></div><button class="lnk bad" data-del="port_houses" data-id="${h.id}" aria-label="Remove ${esc(h.address || 'their link')}">Remove</button></div>${m?.full ? fullMls(m.full) : ''}`; };
 function talk(c) {
   const hs = S.houses.filter(h => h.client_id === c.id), ac = S.act.filter(a => a.client_id === c.id);
-  return `<div class="sec"><h2>Chat</h2>${c.level === 'invited' ? `<div class="log" id="log" tabindex="0" aria-label="Messages">${bubbles(c)}</div>${c.active ? '<form data-form="say"><textarea name="body" id="say" rows="2" maxlength="2000" aria-label="Message" placeholder="Message" required></textarea><button class="btn pri">Send</button></form><p class="small mute">They get an email with a link if they are not on their page.</p>' : ''}` : '<p class="mute">Switch them to Invited to turn on chat.</p>'}</div>
+  return `<div class="sec"><h2>Chat</h2>${c.level === 'invited' ? `<div class="log" id="log" tabindex="0" aria-label="Messages">${bubbles(c)}</div>${c.active ? '<form data-form="say"><textarea name="body" id="say" rows="2" maxlength="2000" aria-label="Message" placeholder="Message" required></textarea><button class="btn pri">Send</button></form><p class="small mute">They get an email with a link if they are not on their page.</p>' + noPhone() : ''}` : '<p class="mute">Switch them to Invited to turn on chat.</p>'}</div>
   <div class="sec"><h2>Houses they sent</h2><div>${hs.map(houseRow).join('') || '<p class="mute">None yet. An address or listing link they send in chat lands here.</p>'}</div>${hs.length && !S.set.listings_on ? '<p class="small mute">Only you see the MLS details. They see the address or link they sent.</p>' : ''}</div>
   <div class="sec"><h2>Activity</h2><div>${ac.slice(0, 8).map(actRow).join('') || '<p class="mute">Nothing yet.</p>'}</div>${ac.length > 8 ? `<details><summary>Earlier (${ac.length - 8})</summary>${ac.slice(8, 200).map(actRow).join('')}</details>` : ''}</div>`;
 }
+/* Their messages buzz only when a phone is signed up and the client switch is on. That switch covers messages and houses too. */
+const noPhone = () => S.phone && S.buzz ? '' : `<p class="small" style="color:var(--acc)">Their messages will not buzz your phone yet. In Digital Card, open Control and turn on ${[!S.phone && 'Alerts on this phone', !S.buzz && 'Client opens the portal'].filter(Boolean).join(' and ')}.</p>`;
 const actRow = a => `<div class="li"><div class="grow"><div class="m full" style="color:var(--text);font-size:14px;overflow-wrap:anywhere">${esc(a.body)}</div></div><span class="at">${when(a.at)}</span></div>`;
 /* Opening a client marks their messages read. */
 async function seen() {
@@ -161,7 +163,23 @@ function shared(id) {
 }
 const LEVEL = { client: 'Client', invited: 'Invited' };
 const nav = () => `<div class="top"><h1>Client portal</h1><a class="lnk" style="display:inline-flex;align-items:center" href="./">Digital Card</a></div><div class="seg">${[['clients', 'Clients'], ['everyone', 'For everyone'], ['reports', 'Area reports']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${n}</button>`).join('')}</div>`;
-const addForm = c => `<form data-form="client">${c ? `<input type="hidden" name="contact_id" value="${esc(c.id)}">` : ''}<label class="f">Name<input name="name" maxlength="120" value="${esc(c?.full_name)}" required></label><label class="f">Email they sign in with<input type="email" name="email" value="${esc(/@kvleads\.com$/i.test(c?.email || '') ? '' : c?.email)}" required></label><label class="f">Areas for the monthly report<input name="areas" placeholder="Auburn, 36801"></label>
+/* Areas and price start from what the client answered in Digital Card and follow it when it changes, until you set your own. */
+const usd = n => '$' + Number(n).toLocaleString(), said = s => '\u201c' + esc(s) + '\u201d', orange = s => `<p class="small" style="color:var(--acc)">${s}</p>`;
+const useTheirs = (k, on) => on ? `<button class="lnk" data-theirs="${k}">Use their answer</button>` : '';
+function areaFrom(c) {
+  const a = c.asked || {}, miss = a.miss || [], v = S.view[c.id] || [], all = c.areas.some(x => /^anywhere$/i.test(x)), hand = c.areas_from === 'hand';
+  return `${hand ? `<p class="small mute">Set by you. ${a.area ? 'Their profile says ' + said(a.area) + '.' : 'Their profile has no area of interest.'}</p>${useTheirs('areas', a.area)}`
+    : a.area ? `<p class="small mute">From their profile. They answered ${said(a.area)}.</p>${all ? orange('That does not match a place, so they see every area that has a report. Type an area to narrow it.') : miss.length ? orange('Not matched to a place in Alabama: ' + miss.map(said).join(', ') + '.') : ''}`
+    : c.areas.length ? '' : `<p class="small mute">Their profile has no area of interest yet. When they give one, it fills in here.</p>`}
+  ${all ? '' : v.map(x => x.report ? `<p class="small mute">${esc(x.area)}: ${x.report.toLowerCase() === x.area.toLowerCase() ? 'has its own report' : 'gets the ' + esc(x.report) + ' report'}</p>` : orange(`${esc(x.area)}: no report yet${x.county && x.county !== x.area ? '. Add one for ' + esc(x.county) : ''}`)).join('')}`;
+}
+function priceFrom(c) {
+  const a = c.asked || {}, hand = c.price_from === 'hand';
+  if (hand) return `<p class="small mute">Set by you. ${a.price ? 'Their profile says ' + said(a.price) + '.' : 'Their profile has no price range.'}</p>${useTheirs('price', a.price)}`;
+  if (!a.price) return '<p class="small mute">Their profile has no price range yet. When they give one, it fills in here.</p>';
+  return `<p class="small mute">From their profile. They answered ${said(a.price)}${a.max ? `, and the top is raised $50,000, from ${usd(a.max)} to ${usd(a.max + 50000)}` : ''}.</p>${a.max ? '' : orange(a.min ? 'They gave no top price, so there is nothing to add $50,000 to. Type a highest price if you want one.' : 'No price could be read from that. Type one if you want one.')}`;
+}
+const addForm = c => `<form data-form="client">${c ? `<input type="hidden" name="contact_id" value="${esc(c.id)}">` : ''}<label class="f">Name<input name="name" maxlength="120" value="${esc(c?.full_name)}" required></label><label class="f">Email they sign in with<input type="email" name="email" value="${esc(/@kvleads\.com$/i.test(c?.email || '') ? '' : c?.email)}" required></label><label class="f">Areas for the monthly report<input name="areas" placeholder="Leave blank to use their profile"></label>
   <label class="f">What they get<select name="level"><option value="client">Client: sign-in and monthly report</option><option value="invited">Invited: chat, homes, calendar and resources too</option></select></label><button class="btn pri">Add client</button><p class="small mute">Nothing is sent until you send a sign-in link.</p></form>`;
 
 function clientPage(c) {
@@ -172,8 +190,9 @@ function clientPage(c) {
     <p class="small mute">${c.level === 'invited' ? 'Sees the monthly report, chat, homes, calendar and resources.' : 'Sees the monthly report only. Chat, dates and resources stay hidden until you invite them.'}</p></div>
   ${talk(c)}
   <div class="sec"><h2>Sign-in link</h2>${c.active ? `<div class="two"><button class="btn pri" data-invite="1">Email it</button><button class="btn" data-invite="">Get link to text</button></div>${l ? `<p class="${l.error ? 'err' : 'mute'}">${l.sent ? 'Sent to ' + esc(c.email) + '.' : l.error ? esc(l.error) + '. Send this link yourself.' : 'Works once, within 7 days.'}</p>${l.sent ? '' : `<div class="copy"><input id="lk" readonly value="${esc(l.link)}" aria-label="Sign-in link"><button class="btn" data-copy>Copy</button></div>`}` : ''}` : '<p class="mute">Turn this client back on to send a link.</p>'}</div>
-  <div class="sec"><h2>Areas</h2><form data-form="areas"><div class="row"><input name="areas" class="grow" value="${esc(c.areas.join(', '))}" aria-label="Areas for the monthly report" placeholder="Auburn, 36801"><button class="btn">Save</button></div></form></div>
-  <div class="sec"><h2>Home searches</h2><div>${qs.map(q => `<div class="li"><div class="grow"><b>${esc(q.areas.join(', '))}</b><div class="m">${esc([q.price_min && '$' + q.price_min.toLocaleString() + '+', q.price_max && 'to $' + q.price_max.toLocaleString(), q.beds && q.beds + '+ bed', q.baths && q.baths + '+ bath', ...q.types].filter(Boolean).join(' · ') || 'Any home')}</div></div><button class="lnk bad" data-del="port_searches" data-id="${q.id}" aria-label="Remove search ${esc(q.areas.join(', '))}">Remove</button></div>`).join('') || '<p class="mute">None yet.</p>'}</div>
+  <div class="sec"><h2>Areas</h2><form data-form="areas"><div class="row"><input name="areas" class="grow" value="${esc(c.areas.join(', '))}" aria-label="Areas for the monthly report" placeholder="Auburn, 36801"><button class="btn">Save</button></div></form>${areaFrom(c)}${c.areas.length ? '' : `<p class="small" style="color:var(--acc)">No area yet, so their page has no report.${S.reports.length ? ' Reports so far: ' + esc([...new Set(S.reports.map(r => r.area))].join(', ')) + '.' : ''}</p>`}</div>
+  <div class="sec"><h2>Price range</h2><form data-form="price"><div class="two"><label class="f">Lowest<input name="min" inputmode="numeric" value="${c.price_min ? usd(c.price_min) : ''}" placeholder="No minimum"></label><label class="f">Highest<input name="max" inputmode="numeric" value="${c.price_max ? usd(c.price_max) : ''}" placeholder="No maximum"></label></div><button class="btn">Save</button></form>${priceFrom(c)}</div>
+  <div class="sec"><h2>Home searches</h2><div>${qs.map(q => `<div class="li"><div class="grow"><b>${esc(q.areas.join(', ') || 'Any area')}</b><div class="m">${esc([q.auto && 'From their areas and price above', q.price_min && '$' + q.price_min.toLocaleString() + '+', q.price_max && 'to $' + q.price_max.toLocaleString(), q.beds && q.beds + '+ bed', q.baths && q.baths + '+ bath', ...q.types].filter(Boolean).join(' · ') || 'Any home')}</div></div>${q.auto ? '' : `<button class="lnk bad" data-del="port_searches" data-id="${q.id}" aria-label="Remove search ${esc(q.areas.join(', '))}">Remove</button>`}</div>`).join('') || '<p class="mute">None yet.</p>'}</div>
     ${S.wish ? `<div class="sec" style="background:var(--panel);border-radius:10px;border:0"><p><b>Wish list from ${esc(S.wish.name)}</b>, ${fmt(S.wish.created_at, { month: 'short', day: 'numeric' })}</p><p class="mute">${esc(Object.entries(S.wish.data).filter(([k]) => k !== 'Send homes').map(([k, v]) => k + ': ' + v).join(' · '))}</p><button class="btn pri" data-usewish>Use as their search</button></div>` : `<button class="btn" data-wish>Use their wish list</button>`}
     ${S.set.listings_on ? '' : '<p class="small mute">Clients see matches here once MLS listings are approved and switched on.</p>'}</div>
   ${shared(c.id)}
@@ -181,10 +200,12 @@ function clientPage(c) {
 }
 const TABS = {
   clients: () => `<div class="sec">${S.add ? `<h2>Add ${esc(S.add.full_name)}</h2>${addForm(S.add)}` : `<details><summary>Add a client</summary><label class="f">Find them in your contacts<input type="search" id="find" placeholder="Name or email" autocomplete="off"></label><div id="hits"></div></details>`}</div>
-    <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${fresh(c.id) ? fresh(c.id) + ' new' : c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
-  everyone: () => `<p class="sec mute">Every invited client sees these.</p>${shared(null)}<div class="sec" style="border:0"><h2>Home search site</h2><form data-form="site"><label class="f">Your BoldTrail website<input name="url" inputmode="url" value="${esc(S.set.search_url)}" placeholder="https://"></label><button class="btn">Save</button></form><p class="small mute">MLS listings in the portal are ${S.set.listings_on ? 'on' : 'off until eXp, the MLS and BoldTrail approve. Until then, Search homes opens this site'}.</p></div>`,
+    <div class="sec" style="border:0">${S.clients.map(c => `<button class="li" data-open="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="m">${esc(c.areas.join(', ') || c.email)}${c.areas_from === 'profile' && c.asked?.miss?.length ? ' · check their area' : ''}</div></div><span class="pill ${c.active && c.level === 'invited' ? 'on' : ''}">${fresh(c.id) ? fresh(c.id) + ' new' : c.active ? LEVEL[c.level] : 'Shut off'}</span></button>`).join('') || '<p class="mute">No clients yet. Add your first one above.</p>'}</div>`,
+  everyone: () => `<p class="sec mute">Every invited client sees these.</p>${shared(null)}<div class="sec" style="border:0"><h2>Home search site</h2><form data-form="site"><label class="f">Your BoldTrail website<input name="url" inputmode="url" value="${esc(S.set.search_url)}" placeholder="https://"></label><button class="btn">Save</button></form><p class="small mute">MLS listings in the portal are ${S.set.listings_on ? 'on' : 'off until the MLS says yes. Until then, Search homes opens this site'}.</p></div>`,
   reports: () => `<div class="sec"><details ${S.reports.length ? '' : 'open'}><summary>Add a report</summary><form data-form="report"><div class="two"><label class="f">Area<input name="area" maxlength="80" list="ar" required><datalist id="ar">${[...new Set(S.clients.flatMap(c => c.areas))].map(a => `<option value="${esc(a)}">`).join('')}</datalist></label><label class="f">Month<input type="month" name="month" value="${new Date().toLocaleDateString('en-CA', { timeZone: TZ }).slice(0, 7)}" required></label></div>
       <div class="two"><label class="f">Homes for sale<input name="for_sale" inputmode="numeric"></label><label class="f">Median price<input name="median" inputmode="numeric"></label><label class="f">New this month<input name="new" inputmode="numeric"></label><label class="f">Price drops<input name="reduced" inputmode="numeric"></label></div>
+      <label class="f">Where the numbers came from<input name="source" maxlength="160" placeholder="Realtor.com, through FRED"></label>
+      <p class="small mute">Leave MLS numbers out until the MLS says yes. <a href="https://fred.stlouisfed.org/categories/27376" target="_blank" rel="noopener">Free public numbers for Lee County</a>, and for most other counties, come out early each month for the month before. Name the source when you use them.</p>
       <label class="f">What it means for them<textarea name="note" maxlength="2000"></textarea></label><label class="f">Link to the full report<input name="url" inputmode="url" placeholder="https://"></label><button class="btn pri">Save report</button><p class="small mute">Clients with this area see it right away. Saving the same area and month again replaces it.</p></form></details></div>
     <div class="sec" style="border:0">${S.reports.map(r => `<div class="li"><div class="grow"><b>${esc(r.area)}, ${month(r.month)}</b><div class="m">${esc([r.stats.for_sale && r.stats.for_sale + ' for sale', r.stats.median && 'median $' + Number(r.stats.median).toLocaleString(), r.note].filter(Boolean).join(' · '))}</div></div><button class="lnk bad" data-del="port_reports" data-id="${r.id}" aria-label="Remove ${esc(r.area)} ${month(r.month)}">Remove</button></div>`).join('') || '<p class="mute">No reports yet.</p>'}</div>`
 };
@@ -205,7 +226,8 @@ const call = async body => {
 const FORMS = {
   say: async f => { const j = await call({ op: 'say', client_id: S.cur, body: f.get('body') }); setTimeout(() => toast(j.error ? 'Message saved, but the email did not go out' : j.emailed ? 'Sent, and emailed them a link' : 'Sent')); },
   client: async f => { const r = one(await sb.from('port_clients').insert({ contact_id: f.get('contact_id') || null, name: f.get('name').trim(), email: f.get('email').trim().toLowerCase(), level: f.get('level'), areas: areas(f.get('areas')) }).select()); S.cur = r.id; S.add = null; S.link = S.wish = null; return true; },
-  areas: async f => one(await sb.from('port_clients').update({ areas: areas(f.get('areas')) }).eq('id', S.cur).select()),
+  price: async f => { const lo = num(f.get('min')), hi = num(f.get('max')); if (lo && hi && lo > hi) throw new Error('The lowest price is above the highest.'); one(await sb.from('port_clients').update({ price_min: lo, price_max: hi, price_from: 'hand' }).eq('id', S.cur).select()); },
+  areas: async f => one(await sb.from('port_clients').update({ areas: areas(f.get('areas')), areas_from: 'hand' }).eq('id', S.cur).select()),
   event: async f => one(await sb.from('port_events').insert({ client_id: S.cur, kind: f.get('kind'), title: f.get('title').trim(), starts_at: central(f.get('at')), place: f.get('place').trim(), note: f.get('note').trim() }).select()),
   resource: async f => {
     const file = f.get('file'), url = web(f.get('url')), has = file && file.size; if (!!url === !!has) throw new Error('Add a link or a file, one of the two.');
@@ -214,13 +236,13 @@ const FORMS = {
     if (r.error && path) await sb.storage.from('port-files').remove([path]); one(r);
   },
   report: async f => {
-    const area = f.get('area').trim(), m = f.get('month') + '-01', stats = {}; for (const k of ['for_sale', 'median', 'new', 'reduced']) { const n = num(f.get(k)); if (n) stats[k] = n; }
+    const area = f.get('area').trim(), m = f.get('month') + '-01', stats = {}; for (const k of ['for_sale', 'median', 'new', 'reduced']) { const n = num(f.get(k)); if (n) stats[k] = n; } if (f.get('source').trim()) stats.source = f.get('source').trim();
     const v = { area, month: m, stats, note: f.get('note').trim(), url: web(f.get('url')) }, had = S.reports.find(r => r.month === m && r.area.toLowerCase() === area.toLowerCase());
     one(await (had ? sb.from('port_reports').update(v).eq('id', had.id) : sb.from('port_reports').insert(v)).select());
   },
   site: async f => { const v = f.get('url').trim(); one(await sb.from('port_settings').update({ search_url: v ? web(v).replace(/^http:/i, 'https:') : '' }).eq('owner_id', me).select()); }
 };
-const SAID = { client: 'Client added', areas: 'Areas saved', event: 'Date added', resource: 'Shared', report: 'Report saved', site: 'Saved' };
+const SAID = { client: 'Client added', areas: 'Areas saved', price: 'Price range saved', event: 'Date added', resource: 'Shared', report: 'Report saved', site: 'Saved' };
 app.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.form, f = new FormData(e.target); run(e.target.querySelector('.btn'), () => FORMS[k](f), SAID[k]); });
 let ft; app.addEventListener('input', e => {
   if (e.target.id !== 'find') return; clearTimeout(ft); const q = e.target.value.replace(/[%,()"\\*]/g, ' ').trim();
@@ -231,6 +253,7 @@ let ft; app.addEventListener('input', e => {
 });
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, set = (v, m) => run(b, async () => one(await sb.from('port_clients').update(v).eq('id', S.cur).select()), m);
+  if (d.theirs) return set({ [d.theirs + '_from']: 'profile' }, 'Back on their answer');
   if (d.tab) { S.tab = d.tab; S.add = null; draw(true); }
   else if ('back' in d) { S.cur = S.link = S.wish = null; draw(true); }
   else if (d.open) { S.cur = d.open; S.link = S.wish = null; draw(true); }
