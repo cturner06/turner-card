@@ -219,7 +219,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 31;
+const BUILD = 32;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -937,6 +937,10 @@ function tagBox(el, tags, onchange){ // tags: the list being edited, changed in 
 }
 
 /* ---------------- one person ---------------- */
+function paceLine(c){
+  const x = C.pace && (C.pace.who || {})[c.id]; if(!x) return '';
+  return `<span class="mute small" id="pline">${esc(levelOf(c) ? 'You picked this. Tap it again and the app sorts them.' : !x[1] || x[1].startsWith('You marked') ? '' : x[0] ? 'Counts as ' + levelName(x[0]) + ' for now. ' + x[1] + '.' : 'No emails on a pace. ' + x[1] + '.')}</span>`;
+}
 function personPage(c){
   const no = whyNot(c), has = t => (c.tags || []).includes(t), p = S.ports.find(x => x.contact_id === c.id), t = dayOf(Date.now()), home = c.household ? S.contacts.filter(k => k.household === c.household && k.id !== c.id) : [];
   const plus = n => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -944,7 +948,7 @@ function personPage(c){
   main().innerHTML = `<div class="sec"><div class="mute small">${esc([stageName(c.stage), srcLine(c), c.phone, c.email].filter(Boolean).join(' · '))}${btTag(c.id)}</div>
       <div class="four">${go('call', c.phone, 'Call')}${go('text', c.phone, 'Text')}${go('email', c.email, 'Email')}<button class="btn" data-act="notefocus">${svg('note')}Note</button></div>
       ${C.ok ? `<button class="btn pri" style="min-height:44px" data-act="csend1" data-id="${c.id}" ${no ? 'disabled' : ''}>Send a campaign</button>${no ? `<span class="mute small">${esc(NO[no])}, so a campaign can’t go to them.</span>` : ''}` : ''}</div>
-    <div class="sec"><h2>Lead level</h2><div class="chips">${LEVELS.map(l => `<button class="chip big ${has(l[0]) ? 'on' : ''}" aria-pressed="${has(l[0])}" data-act="setlevel" data-k="${l[0]}">${l[1]}</button>`).join('')}</div>
+    <div class="sec"><h2>Lead level</h2><div class="chips">${LEVELS.map(l => `<button class="chip big ${has(l[0]) ? 'on' : ''}" aria-pressed="${has(l[0])}" data-act="setlevel" data-k="${l[0]}">${l[1]}</button>`).join('')}</div>${paceLine(c)}
       ${S.ask && !no && C.ok ? `<div class="ask crmv"><b>Send the ${esc(LEVELS.find(l => l[0] === S.ask)[1])} email to ${esc(firstOf(c))}?</b><span class="mute small">“${esc((C.camps.find(k => k.key === LEVELKEY[S.ask]) || {steps:[{s:''}]}).steps[0].s)}”</span>${C.set.address ? '' : '<span class="small err">Add your mailing address on Campaigns first.</span>'}<div class="two"><button class="btn sm" data-act="lvno">Not now</button><button class="btn sm pri" data-act="lvyes" ${C.set.address ? '' : 'disabled'}>Send it</button></div></div>` : ''}</div>
     <div class="sec"><h2>Tags</h2><div id="ptags" class="col tagp"></div></div>
     <div class="sec"><h2>Follow up</h2><div class="row wrap"><input type="date" id="pfu" value="${esc(c.follow_up_on || '')}" aria-label="Follow up on" style="width:auto">${[['Tomorrow',1],['3 days',3],['1 week',7]].map(x => `<button class="btn sm" data-act="setfu" data-d="${plus(x[1])}">${x[0]}</button>`).join('')}${c.follow_up_on ? '<button class="btn sm" data-act="setfu" data-d="">Clear</button>' : ''}</div>
@@ -1242,6 +1246,18 @@ const MAILART = {newyear:'Fireworks over a city', mlk:'Sunrise over mountains', 
 const MAILBTN = {wish:'Build my wish list', survey:'Take the survey', update:'Update my info', site:'Search homes'};
 const mailEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mailFill = (v, first) => String(v ?? '').replace(/\{first_name\}/gi, first || 'there');
+const mailMoney = v => '$' + Number(v).toLocaleString('en-US');
+const mailDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {month:'short', day:'numeric', timeZone:'UTC'});
+const mailZillow = q => 'https://www.zillow.com/homes/' + encodeURIComponent(q.replace(/[\s,]+/g, '-')) + '_rb/';
+const mailRealtor = a => 'https://www.realtor.com/realestateandhomes-search/' + (/^\d{5}$/.test(a) ? a : encodeURIComponent(a.replace(/\s+/g, '-')) + '_AL');
+/* New and reduced homes under the message. h.rows: the homes. h.in: the person's areas, as links to look for themselves. */
+function mailHomes(h, F){
+  const A = 'color:#14514A;font-weight:700', rows = h.rows || [], areas = h.in || [];
+  const one = x => `<tr><td style="padding:12px 0;border-top:1px solid #D3DDD7;${F}font-size:15px;line-height:1.45;color:#10231F"><b style="font-size:12px;color:${x.k === 'drop' ? '#8A4B00' : '#14514A'}">${x.k === 'drop' ? 'PRICE DROP' : 'NEW, listed ' + mailEsc(mailDay(x.d))}</b><br><b style="font-size:18px">${mailMoney(x.p)}</b>${x.w ? ` <s style="color:#45554F">${mailMoney(x.w)}</s>` : ''}<br>${mailEsc(x.a)}, ${mailEsc(x.c)} ${mailEsc(x.z)}${[x.bd ? x.bd + (x.bd === 1 ? ' bed' : ' beds') : '', x.ba ? x.ba + (x.ba === 1 ? ' bath' : ' baths') : '', x.sf ? Number(x.sf).toLocaleString('en-US') + ' sq ft' : ''].filter(Boolean).join(', ').replace(/^(?=.)/, '<br>')}<br><span style="font-size:13px;color:#45554F">Listed by ${mailEsc(x.o)}</span><br><a href="${mailZillow(`${x.a}, ${x.c}, AL ${x.z}`)}" style="${A}">Look it up on Zillow</a></td></tr>`;
+  return (rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 14px">${rows.map(one).join('')}</table>${h.more ? `<p style="margin:0 0 14px;${F}font-size:15px;line-height:1.5;color:#10231F">${h.more} more ${h.more === 1 ? "fits" : "fit"}. I’ll send more next time.</p>` : ''}` : '')
+    + (areas.length ? `<p style="margin:0 0 14px;${F}font-size:15px;line-height:1.6;color:#10231F">See what’s for sale:${areas.map(a => `<br>${mailEsc(a)}: <a href="${mailZillow(/^\d{5}$/.test(a) ? a : a + ', AL')}" style="${A}">Zillow</a> or <a href="${mailRealtor(a)}" style="${A}">Realtor.com</a>`).join('')}</p>` : '')
+    + (rows.length ? `<p style="margin:0 0 14px;${F}font-size:12px;line-height:1.5;color:#45554F">Home facts come from RentCast, not the MLS, and change fast. One may already be under contract. Each home is listed by the company shown with it.</p>` : '');
+}
 function mailHtml(e, o){
   const F = 'font-family:Figtree,Arial,Helvetica,sans-serif;', p = 'margin:0 0 14px;' + F + 'font-size:16px;line-height:1.5;color:#10231F';
   const link = {wish:o.form + 'wish', survey:o.form + 'survey', update:o.form + 'update' + (o.k ? '&k=' + o.k : ''), site:'https://withturner.com/#search'}[e.btn];
@@ -1250,27 +1266,27 @@ function mailHtml(e, o){
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EAF0EC"><tr><td align="center" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff">
 <tr><td style="background:#0E2B2A;padding:16px 20px"><a href="https://withturner.com/" style="${F}font-size:21px;font-weight:800;color:#ffffff;text-decoration:none"><img src="https://card.turnerjonesmgmt.com/image/mail-house.png" width="26" height="26" alt="" style="vertical-align:-4px;border:0;margin-right:10px">With Turner</a></td></tr>
 ${MAILART[e.img] ? `<tr><td style="padding:0;line-height:0"><img src="https://card.turnerjonesmgmt.com/image/mail/${e.img}.png" width="560" alt="${MAILART[e.img]}" style="display:block;width:100%;height:auto;border:0;${F}font-size:13px;line-height:1.4"></td></tr>
-` : ''}<tr><td style="padding:24px 20px 10px">${e.pic ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td width="112" style="vertical-align:middle"><img src="https://card.turnerjonesmgmt.com/image/chris.jpg" width="96" height="96" alt="Chris Turner" style="display:block;border:0;border-radius:48px"></td><td style="vertical-align:middle">${head}</td></tr></table>` : head}<p style="${p}">Hi ${mailEsc(o.first || 'there')},</p>${body}
+` : ''}<tr><td style="padding:24px 20px 10px">${e.pic ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td width="112" style="vertical-align:middle"><img src="https://card.turnerjonesmgmt.com/image/chris.jpg" width="96" height="96" alt="Chris Turner" style="display:block;border:0;border-radius:48px"></td><td style="vertical-align:middle">${head}</td></tr></table>` : head}<p style="${p}">Hi ${mailEsc(o.first || 'there')},</p>${body}${e.homes ? mailHomes(e.homes, F) : ''}
 ${link ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#F2B04E;border-radius:8px"><a href="${mailEsc(link)}" style="display:block;padding:14px;${F}font-size:16px;font-weight:700;color:#10231F;text-decoration:none">${MAILBTN[e.btn]}</a></td></tr></table>` : ''}</td></tr>
 <tr><td style="padding:14px 20px 18px;${F}font-size:15px;line-height:1.5;color:#10231F"><b>Chris Turner, REALTOR&reg;</b><br><a href="tel:+16784624969" style="color:#14514A">678-462-4969</a> &middot; <a href="https://withturner.com/" style="color:#14514A">withturner.com</a></td></tr>
 <tr><td style="background:#EAF0EC;padding:16px 20px;${F}font-size:12px;line-height:1.55;color:#45554F">Real estate brokerage services provided through eXp Realty, LLC. Equal Housing Opportunity.<br>${mailEsc(o.address)}<br><a href="${mailEsc(o.stop)}" style="color:#45554F">Unsubscribe</a></td></tr></table></td></tr></table>`;
 }
 const CARD_HOME = 'https://card.turnerjonesmgmt.com/';
 const LEVELKEY = {'tj-cold':'cold', 'tj-warm':'warm', 'tj-hot':'hot'};
-const emptyC = () => ({ok:false, jobs:[], camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0, txt:null, texts:[]});
+const emptyC = () => ({ok:false, jobs:[], camps:[], sends:[], stats:{}, set:{address:'', last_error:''}, outs:new Set(), busy:new Set(), deals:[], calls:{}, mail:{}, mailAt:0, txt:null, texts:[], pace:null});
 let C = emptyC(), W = null, B = null, PV = {id:null, i:0}; // C: what the database holds. W: the send being set up. B: the campaign being written.
 async function loadCrm(){
   const uid = S.user.id, soft = async q => { try{ const x = await q; return x.error ? null : x.data; }catch{ return null; } }, all = q => allRows(q).catch(() => null);
   const stale = Date.now() - C.mailAt > 3e5;
-  const [camps, sends, stats, set, outs, busy, deals, calls, mail, jobs, txt, texts] = await Promise.all([
-    soft(sb.from('card_campaigns').select('*').eq('owner_id', uid).order('sort').order('created_at')), soft(sb.from('card_sends').select('*').eq('owner_id', uid).order('created_at', {ascending:false}).limit(60)),
+  const [camps, sends, stats, set, outs, busy, deals, calls, mail, jobs, txt, texts, pace] = await Promise.all([
+    soft(sb.from('card_campaigns').select('*').eq('owner_id', uid).order('sort').order('created_at')), soft(sb.from('card_sends').select('*').eq('owner_id', uid).is('pace', null).order('created_at', {ascending:false}).limit(60)),
     soft(sb.rpc('card_send_stats')), soft(sb.from('card_camp_settings').select('*').eq('owner_id', uid).maybeSingle()), all(() => sb.from('card_optouts').select('email').eq('owner_id', uid).order('email')),
     all(() => sb.from('card_send_people').select('send_id,email').eq('owner_id', uid).eq('state', 'waiting').order('id')), soft(sb.from('card_deals').select('*').eq('owner_id', uid).order('created_at')),
     soft(sb.from('card_notes').select('contact_id,created_at').eq('owner_id', uid).like('body', 'Call: %').order('created_at', {ascending:false}).limit(1000)),
     stale ? all(() => sb.from('card_mail').select('contact_id,optin,city,src').eq('owner_id', uid).order('contact_id')) : null, soft(sb.rpc('card_job_list', {p_slug: formSlug()})),
-    soft(sb.rpc('card_text_people')), soft(sb.from('card_texts').select('id,contact_id,batch,body,test,state,err,created_at').eq('owner_id', uid).order('id', {ascending:false}).limit(500))]);
+    soft(sb.rpc('card_text_people')), soft(sb.from('card_texts').select('id,contact_id,batch,body,test,state,err,created_at').eq('owner_id', uid).order('id', {ascending:false}).limit(500)), soft(sb.rpc('card_pace_view'))]);
   if(!S.user) return;
-  C.txt = txt || C.txt; if(texts) C.texts = texts;
+  C.txt = txt || C.txt; if(texts) C.texts = texts; if(pace) C.pace = pace;
   C.ok = !!(camps && set); if(jobs) C.jobs = jobs;
   if(camps) C.camps = camps; if(sends) C.sends = sends; if(set) C.set = set; if(deals) C.deals = deals;
   if(stats) C.stats = Object.fromEntries((Array.isArray(stats) ? stats : []).map(x => [x.send_id, x]));
@@ -1293,7 +1309,7 @@ const holName = h => (HOL[h] || ['Holiday'])[0];
 function holDate(h, y){ const [m, d, dow] = HOL[h][1](y), x = new Date(Date.UTC(y, m - 1, d, 12)); if(dow) x.setUTCDate(d + (dow + 7 - x.getUTCDay()) % 7); return x.toISOString().slice(0, 10); }
 function holNext(h, now = Date.now()){ const t = dayOf(now), y = +t.slice(0, 4), late = +new Date(now).toLocaleString('en-US', {timeZone: TZ, hour:'numeric', hourCycle:'h23'}) >= 19; return [holDate(h, y), holDate(h, y + 1)].find(d => d > t || (d === t && !late)); }
 const holPicks = c => [...W.hol].map(i => ({i, h:c.steps[i].h, on:holNext(c.steps[i].h)})).sort((a, b) => a.on < b.on ? -1 : 1);
-const campAbout = c => c.kind === 'holiday' ? plural(c.steps.length, 'holiday') + '. You pick which ones, and who' : c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.key === 'bday' ? 'One email a year, on their birthday' : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
+const campAbout = c => c.kind === 'pace' ? plural(c.steps.length, 'email') + ', one at a time' : c.kind === 'holiday' ? plural(c.steps.length, 'holiday') + '. You pick which ones, and who' : c.kind === 'level' ? 'One email, when you move someone to ' + c.name : c.key === 'bday' ? 'One email a year, on their birthday' : c.kind === 'date' ? 'One email a year after a closing' : plural(c.steps.length, 'email') + ', ' + (c.steps.length === 1 ? 'day ' : 'days ') + c.steps.map(e => e.d).join(', ');
 /* Why one person cannot get a campaign, or '' when they can. The server checks all of this again, and asks BoldTrail right before each email. */
 const NO = {mail:'No email on file', off:'Opted out of email', bt:'Not in BoldTrail yet', busy:'Already getting this campaign', twin:'Same email as someone else', agent:'Other agents'};
 function whyNot(c, camp){
@@ -1318,7 +1334,7 @@ const whoText = () => W.mode !== 'group' ? '' : W.every && ![W.lv, W.st, W.tag, 
 const steps3 = n => `<div class="steps">${['Who', 'What', 'Check'].map((t, i) => `<span class="${i === n ? 'on' : i < n ? 'ok' : ''}" ${i === n ? 'aria-current="step"' : ''}>${t}</span>`).join('')}</div>`;
 const mailOpts = first => ({first, form: CARD_HOME + 'form.html?u=' + formSlug() + '&f=', address: C.set.address || '[Your mailing address goes here]', stop: CARD_HOME + 'stop.html'});
 const mailPv = (e, first = 'Jordan') => `<div class="inbox"><i>CT</i><div><b>Chris Turner</b><span>${esc(mailFill(e.s, first) || 'No subject yet')}</span></div></div><div class="mailpv" aria-label="Email preview">${mailHtml({...e, s:e.s || 'No subject yet', t:e.t || 'Your message shows here.'}, mailOpts(first))}</div>`;
-const dayChips = (steps, i) => steps.length < 2 ? '' : `<div class="chips">${steps.map((e, n) => `<button class="chip ${i === n ? 'on' : ''}" data-act="cday" data-i="${n}">${e.h ? holName(e.h) : 'Day ' + esc(e.d)}</button>`).join('')}</div>`;
+const dayChips = (steps, i, pace) => steps.length < 2 ? '' : `<div class="chips">${steps.map((e, n) => `<button class="chip ${i === n ? 'on' : ''}" data-act="cday" data-i="${n}">${e.h ? holName(e.h) : (pace ? 'Email ' : 'Day ') + esc(pace ? n + 1 : e.d)}</button>`).join('')}</div>`;
 function footBar(r, act, label, ready = true){ return `<div class="foot2"><span><b>${pplN(r.go.length)}</b>${r.skipped ? `<i>${r.skipped.toLocaleString()} left out</i>` : ''}</span><button class="btn pri" data-act="cgo" data-v="${act}" ${r.go.length && ready ? '' : 'disabled'}>${label}</button></div>`; }
 const addrBox = () => `<form class="ask" id="addrf"><b>Mailing address</b><span class="mute small">Marketing email has to show one at the bottom. A P.O. box or your office works.</span><label class="f">Address<input type="text" name="address" maxlength="200" value="${esc(C.set.address)}" autocomplete="street-address"></label><button class="btn pri">Save address</button></form>`;
 function wireAddr(){
@@ -1351,7 +1367,7 @@ function tabCamp(){
   const live = C.sends.filter(s => s.state === 'on' || s.state === 'paused'), done = C.sends.filter(s => (C.stats[s.id] || {}).reached > 0).slice(0, 10), st = s => C.stats[s.id] || {};
   main().innerHTML = `<div class="sec">${C.set.last_error ? `<div class="ask" role="alert" style="border-color:var(--bad)"><b>Emails are on hold</b><span class="small">${esc(C.set.last_error)}</span></div>` : ''}
       ${C.set.address && !C.editAddr ? '' : addrBox()}<button class="btn pri" data-act="csend">Send a campaign</button></div>${textBox()}
-    <div class="sec"><h2>Your campaigns</h2><div>${C.camps.map(c => li(c.name, campAbout(c), `<button class="btn sm" data-act="clook" data-id="${c.id}" aria-label="Preview ${esc(c.name)}">Preview</button><button class="btn sm" data-act="cedit" data-id="${c.id}" aria-label="Edit ${esc(c.name)}">Edit</button>`, {full:true})).join('')}</div><button class="btn" data-act="cmake">Create a campaign</button></div>
+    ${paceBox()}<div class="sec"><h2>Your campaigns</h2><div>${C.camps.filter(c => c.kind !== 'pace').map(c => li(c.name, campAbout(c), `<button class="btn sm" data-act="clook" data-id="${c.id}" aria-label="Preview ${esc(c.name)}">Preview</button><button class="btn sm" data-act="cedit" data-id="${c.id}" aria-label="Edit ${esc(c.name)}">Edit</button>`, {full:true})).join('')}</div><button class="btn" data-act="cmake">Create a campaign</button></div>
     ${'auto_bday' in C.set ? `<div class="sec"><h2>Goes on its own</h2>${[['auto_bday', 'Birthday', `Every year at 9 AM. ${pplN(S.contacts.filter(c => c.birthday).length)} with a birthday on file`], ['auto_home', 'Home updates', 'Marketing emails, starting 9 AM the day after someone’s contact info is updated']].map(x => `<label class="lbl" style="min-height:44px"><span class="grow">${x[1]}<br><span class="mute small">${x[2]}</span></span><input type="checkbox" class="sw" role="switch" data-auto="${x[0]}" ${C.set[x[0]] ? 'checked' : ''}></label>`).join('')}</div>` : ''}
     ${live.length ? `<div class="sec"><h2>Running</h2><div>${live.map(s => { const x = st(s), soon = Date.parse(s.starts_at) > Date.now();
       return li(s.name, [s.who, pplN(+x.people || 0), s.state === 'paused' ? 'Paused' : x.next_at ? (soon ? 'Starts ' : Date.parse(x.next_at) <= Date.now() ? 'Sending now' : 'Next email ') + (Date.parse(x.next_at) <= Date.now() ? '' : sendWhen(x.next_at)) : ''].filter(Boolean).join(' · '),
@@ -1360,7 +1376,37 @@ function tabCamp(){
       return li(s.name, [fmtDate(dayOf(s.starts_at)), pplN(+x.reached), form ? x.answered + ' answered' : '', +x.optout ? x.optout + ' opted out' : '', +x.failed ? x.failed + ' did not go' : ''].filter(Boolean).join(' · '), form && n && campById(s.campaign_id) ? `<button class="btn sm" data-act="cnudge" data-id="${s.id}">Nudge ${n}</button>` : '', {full:true}) + (form ? `<div class="track" role="img" aria-label="${pc}% answered"><i style="width:${pc}%"></i></div>` : ''); }).join('') || '<p class="mute" style="margin:6px 0">Nothing sent yet. Once a campaign goes out, you see who answered here.</p>'}</div></div>
     ${C.set.address && !C.editAddr ? `<div class="sec" style="border:0">${li('Address on every email', C.set.address, '<button class="btn sm" data-act="caddr">Change</button>', {full:true})}</div>` : ''}`;
   document.querySelectorAll('[data-auto]').forEach(b => b.onchange = async () => { const k = b.dataset.auto, on = b.checked, x = await sb.from('card_camp_settings').update({[k]:on}).eq('owner_id', S.user.id); if(x.error){ b.checked = !on; return toast(x.error.message); } C.set[k] = on; toast(on ? 'On' : 'Off'); });
-  wireAddr();
+  wireAddr(); wirePace();
+}
+/* build 32: how often people hear from him, by how warm they are. The database sorts everyone, once a day, and does the sending. All off until he starts one here. */
+const PACEDAYS = [3, 5, 7, 10, 14, 21, 30, 45, 60, 90], everyN = n => n === 7 ? 'week' : n % 7 || n > 21 ? n + ' days' : n / 7 + ' weeks', paceOf = k => C.pace.paces.find(p => p.level === k), levelName = k => k === 'past' ? 'Past client' : LEVELS.find(l => LEVELKEY[l[0]] === k)[1];
+/* Made-up homes, so the preview shows how the real ones look. */
+const HOMESHOW = () => ({in:['Opelika'], rows:[{k:'new', a:'100 Sample St', c:'Opelika', z:'36801', p:239000, bd:3, ba:2, sf:1540, o:'Sample Realty', d:dayOf(Date.now() - 2 * 864e5)}, {k:'drop', a:'200 Sample Ave', c:'Opelika', z:'36801', p:249900, w:264900, bd:4, ba:2.5, sf:1910, o:'Example Homes', d:dayOf(Date.now() - 40 * 864e5)}]});
+function homesRow(){
+  const h = C.pace.homes; if(!h || !h.camp) return '';
+  const say = !h.last ? 'Not connected to RentCast yet. Until then, emails link to Zillow and Realtor.com for their areas' : h.last.err ? h.last.err + ' on ' + fmtDate(dayOf(h.last.at)) : 'Last checked ' + fmtDate(dayOf(h.last.at));
+  return li('New and reduced homes', [pplN(h.people) + ' with an area', say].join(' · '), `<button class="btn sm" data-act="clook" data-id="${h.camp}">See the email</button>`, {full:true})
+    + `<label class="lbl" style="min-height:44px"><span class="grow">RentCast look-ups a month, at most<br><span class="mute small">${h.used} used in the last 31 days. The free plan has 50</span></span><select id="pcap" aria-label="RentCast look-ups a month, at most" style="width:auto">${[...new Set([0, 50, 100, 250, 500, 1000, h.cap])].sort((a, b) => a - b).map(n => `<option value="${n}" ${n === h.cap ? 'selected' : ''}>${n.toLocaleString()}</option>`).join('')}</select></label>`;
+}
+function paceBox(){
+  if(!C.pace || !C.pace.paces) return '';
+  const often = p => p.level === 'hot' ? 'Up to twice a week' : 'Every ' + everyN(p.days);
+  const row = p => { const n = levelName(p.level), c = campById(p.camp);
+    return li(n, [pplN(p.people), !p.on ? 'Off' : p.due ? p.due.toLocaleString() + ' due ' + sendWhen(C.pace.next) : 'None due ' + (dayOf(C.pace.next) === dayOf(Date.now()) ? 'today' : 'tomorrow'), p.done ? p.done + ' finished the list' : ''].filter(Boolean).join(' · '), `<button class="btn sm" data-act="clook" data-id="${p.camp}" aria-label="Read the ${n} emails">${c ? plural(c.steps.length, 'email') : 'Emails'}</button><input type="checkbox" class="sw" role="switch" data-pace="${p.level}" aria-label="${n} emails" ${p.on ? 'checked' : ''}>`, {full:true, tag:`<span class="st tj-${p.level}">${often(p)}</span>`})
+      + (S.pask === p.level ? `<div class="ask"><b>Start emailing ${p.level === 'past' ? 'past clients' : n + ' people'}?</b><span class="mute small">${p.people ? (p.level === 'hot' ? 'New and reduced homes on Mondays and Thursdays, and one of your emails every ' + everyN(p.days) + ', to ' : 'One email every ' + everyN(p.days) + ' to ') + pplN(p.people) + '. ' + (p.due ? p.due.toLocaleString() + ' on the first day, ' + sendWhen(C.pace.next) : 'Nobody is due yet') : p.level === 'past' ? 'No past clients right now. It starts after a closing' : 'Nobody is ' + n + ' right now. It starts as people become ' + n}.</span><div class="two"><button class="btn sm" data-act="pno">Not now</button><button class="btn sm pri" data-act="pyes" data-v="${p.level}">Start it</button></div></div>` : ''); };
+  return `<div class="sec" id="paces"><h2>How often people hear from you</h2><div>${C.pace.paces.map(row).join('')}</div>
+    ${C.pace.paces.map(p => `<label class="lbl" style="min-height:44px"><span class="grow">${levelName(p.level)}${p.level === 'hot' ? ', when there are no new homes' : ''}</span><select data-pday="${p.level}" aria-label="How often ${levelName(p.level)} people get an email" style="width:auto">${[...new Set([...PACEDAYS, p.days])].sort((a, b) => a - b).map(n => `<option value="${n}" ${n === p.days ? 'selected' : ''}>Every ${everyN(n)}</option>`).join('')}</select></label>`).join('')}
+    ${homesRow()}
+    <label class="lbl" style="min-height:44px"><span class="grow">Active in BoldTrail counts as<br><span class="mute small">Until they do something or you pick a level</span></span><select id="pact" aria-label="Active in BoldTrail counts as" style="width:auto"><option value="cold">Cold</option><option value="warm" ${C.pace.active_as === 'warm' ? 'selected' : ''}>Warm</option></select></label>
+    <span class="mute small">One campaign email a day at most, and never the same email or the same home twice, unless its price drops. Other agents and anyone under contract are left out, unless you pick a level for them.</span></div>`;
+}
+async function loadPace(){ const r = await sb.rpc('card_pace_view'); if(!r.error && r.data) C.pace = r.data; if(S.tab === 'crm' && !S.view) redraw(); }
+async function paceSet(k, days, on, msg){ const r = await sb.rpc('card_pace_set', {p_level:k, p_days:days, p_on:on}); if(r.error) toast(r.error.message); else toast(msg); S.pask = null; await loadPace(); }
+function wirePace(){
+  document.querySelectorAll('[data-pace]').forEach(b => b.onchange = () => { const p = paceOf(b.dataset.pace); if(b.checked){ b.checked = false; S.pask = p.level; redraw(); } else paceSet(p.level, p.days, false, levelName(p.level) + ' emails are off'); });
+  document.querySelectorAll('[data-pday]').forEach(b => b.onchange = () => { const p = paceOf(b.dataset.pday); paceSet(p.level, +b.value, p.on, levelName(p.level) + ': every ' + everyN(+b.value)); });
+  if($('#pcap')) $('#pcap').onchange = async e => { const v = +e.target.value, r = await sb.from('card_camp_settings').update({home_cap:v}).eq('owner_id', S.user.id); toast(r.error ? r.error.message : 'Up to ' + v.toLocaleString() + ' look-ups a month'); await loadPace(); };
+  if($('#pact')) $('#pact').onchange = async e => { const v = e.target.value, r = await sb.from('card_camp_settings').update({active_as:v}).eq('owner_id', S.user.id); toast(r.error ? r.error.message : 'Active people count as ' + (v === 'warm' ? 'Warm' : 'Cold')); await loadPace(); };
 }
 /* Texts go through BoldTrail, only to people whose update form said OK to text. The database checks that again. */
 const TEXT0 = 'Hi {first}, it’s Chris Turner with eXp Realty. Thanks for updating your info. If you ever have a question about buying, selling or what your home is worth, just text me back.';
@@ -1433,7 +1479,7 @@ function viewSent(){
 }
 function viewLook(){
   const c = campById(PV.id); if(!c){ S.view = null; return render(); }
-  $('#main').innerHTML = `<div class="sec" style="border:0">${dayChips(c.steps, PV.i)}${mailPv(c.steps[PV.i] || c.steps[0])}<button class="btn" data-act="ctest" data-from="look">Send me this one as a test</button><div class="two"><button class="btn" data-act="cedit" data-id="${c.id}">Edit</button>${c.kind === 'series' || c.kind === 'holiday' ? `<button class="btn pri" data-act="cuse" data-id="${c.id}">Send this one</button>` : '<button class="btn" data-act="back">Done</button>'}</div></div>`;
+  $('#main').innerHTML = `<div class="sec" style="border:0">${dayChips(c.steps, PV.i, c.kind === 'pace')}${mailPv({...(c.steps[PV.i] || c.steps[0]), ...(c.key === 'pace-homes' ? {homes:HOMESHOW()} : {})})}<button class="btn" data-act="ctest" data-from="look">Send me this one as a test</button><div class="two"><button class="btn" data-act="cedit" data-id="${c.id}">Edit</button>${c.kind === 'series' || c.kind === 'holiday' ? `<button class="btn pri" data-act="cuse" data-id="${c.id}">Send this one</button>` : '<button class="btn" data-act="back">Done</button>'}</div></div>`;
 }
 /* ---- writing a campaign ---- */
 const blankMail = d => ({d, s:'', t:'', btn:''});
@@ -1442,12 +1488,12 @@ function viewMake(){
       ${B.id ? '' : `<label class="f">Start from<select id="bf"><option value="">Blank</option>${C.camps.filter(c => c.kind !== 'holiday').map(c => `<option value="${c.id}" ${B.from === c.id ? 'selected' : ''}>A copy of ${esc(c.name)}</option>`).join('')}</select></label>`}
       ${B.kind === 'series' ? `<h2>Who it’s for</h2><div class="chips">${LEVELS.concat(STAGES).map(k => `<button class="chip ${B.who.includes(k[0]) ? 'on' : ''}" aria-pressed="${B.who.includes(k[0])}" data-act="bwho" data-v="${k[0]}">${k[1]}</button>`).join('')}</div><span class="mute small">These come already picked when you send. You can change them each time.</span>` : ''}</div>
     ${B.steps.map((e, i) => `<div class="sec be" data-i="${i}"><div class="row"><h2 class="grow">${e.h ? holName(e.h) : 'Email ' + (i + 1)}</h2>${B.steps.length > 1 && !e.h ? `<button class="btn sm" data-act="bdel" data-i="${i}" aria-label="Remove email ${i + 1}">Remove</button>` : ''}</div>
-      <div class="${e.h ? 'col' : 'bd'}">${e.h ? '' : `<label class="f">Send on day<input type="text" inputmode="numeric" maxlength="3" data-b="d" value="${esc(e.d)}"></label>`}<label class="f">Button<select data-b="btn"><option value="">No button</option>${Object.entries(MAILBTN).map(([k, n]) => `<option value="${k}" ${e.btn === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <div class="${e.h ? 'col' : 'bd'}">${e.h ? '' : `<label class="f">${B.kind === 'pace' ? 'Place in the list' : 'Send on day'}<input type="text" inputmode="numeric" maxlength="3" data-b="d" value="${esc(e.d)}"></label>`}<label class="f">Button<select data-b="btn"><option value="">No button</option>${Object.entries(MAILBTN).map(([k, n]) => `<option value="${k}" ${e.btn === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <label class="f">Graphic<select data-b="img"><option value="">None</option>${Object.entries(MAILART).map(x => `<option value="${x[0]}" ${e.img === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
       <label class="lbl" style="min-height:44px"><span class="grow">Show my photo</span><input type="checkbox" class="sw" role="switch" data-b="pic" ${e.pic ? 'checked' : ''}></label>
       <label class="f">Subject<input type="text" data-b="s" maxlength="150" value="${esc(e.s)}"></label><label class="f">Message<textarea data-b="t" rows="6" maxlength="5000">${esc(e.t)}</textarea></label>
       <button class="btn sm" data-act="bpv" data-i="${i}" aria-expanded="${B.pv === i}">${B.pv === i ? 'Hide preview' : 'Preview this email'}</button><div class="bp">${B.pv === i ? mailPv(e) : ''}</div></div>`).join('')}
-    <div class="sec" style="border:0">${B.kind === 'series' && B.steps.length < 12 ? '<button class="btn" data-act="badd">Add another email</button>' : ''}<button class="btn pri" data-act="bsave">Save campaign</button>${B.id && !B.key ? '<button class="btn danger" data-act="bkill">Delete campaign</button>' : ''}
+    <div class="sec" style="border:0">${(B.kind === 'series' || B.kind === 'pace') && B.steps.length < 12 ? '<button class="btn" data-act="badd">Add another email</button>' : ''}<button class="btn pri" data-act="bsave">Save campaign</button>${B.id && !B.key ? '<button class="btn danger" data-act="bkill">Delete campaign</button>' : ''}
       <span class="mute small">“Hi” and their first name, your contact line, eXp Realty and the unsubscribe link go on every email by themselves. Saving doesn’t send anything.</span></div>`;
 }
 /* ---- talking to the server ---- */
@@ -1556,13 +1602,14 @@ const CRMACT = {
   cmake(){ B = {id:null, key:null, kind:'series', name:'', who:[], from:'', pv:null, steps:[blankMail(1)]}; openView('make'); },
   cedit(b){ const c = campById(b.dataset.id); B = {id:c.id, key:c.key, kind:c.kind, name:c.name, who:[...(c.who || [])], pv:null, steps:clone(c.steps)}; openView('make'); },
   bwho(b){ const k = b.dataset.v; B.who = B.who.includes(k) ? B.who.filter(x => x !== k) : B.who.concat(k); redraw(); },
-  bdel(b){ twoTap(b, 'Sure?', () => { B.steps.splice(+b.dataset.i, 1); B.pv = null; redraw(); }); }, badd(){ B.steps.push(blankMail((+B.steps[B.steps.length - 1].d || 1) + 7)); redraw(); },
+  bdel(b){ twoTap(b, 'Sure?', () => { B.steps.splice(+b.dataset.i, 1); B.pv = null; redraw(); }); }, badd(){ B.steps.push(blankMail((+B.steps[B.steps.length - 1].d || 1) + (B.kind === 'pace' ? 1 : 7))); redraw(); },
   bpv(b){ const i = +b.dataset.i; B.pv = B.pv === i ? null : i; redraw(); },
   async bsave(b){
     b.disabled = true; const r = await sb.rpc('card_campaign_save', {p_id:B.id, p_name:B.name, p_who:B.who, p_steps:B.steps.map(e => ({...e, d:String(e.d).trim()}))}); if(r.error){ toast(r.error.message); b.disabled = false; return; }
     const i = C.camps.findIndex(c => c.id === r.data.id); if(i < 0) C.camps.push(r.data); else C.camps[i] = r.data; B = null; S.view = null; S.crm = 'camp'; mark(); render(); scrollTo(0, 0); toast('Saved. Nothing was sent.');
   },
   bkill(b){ twoTap(b, 'Tap again to delete', async () => { const r = await sb.from('card_campaigns').delete().eq('id', B.id); if(r.error) return toast(r.error.message); C.camps = C.camps.filter(c => c.id !== B.id); B = null; S.view = null; S.crm = 'camp'; mark(); render(); toast('Deleted. Sends already running keep going.'); }); },
+  pno(){ S.pask = null; redraw(); }, pyes(b){ const p = paceOf(b.dataset.v); b.disabled = true; paceSet(p.level, p.days, true, levelName(p.level) + ' emails are on'); },
   lvno(){ S.ask = null; redraw(); },
   async lvyes(b){ const c = personOf(S.person), k = C.camps.find(x => x.key === LEVELKEY[S.ask]); b.disabled = true;
     try{ await startSend({p_campaign:k.id, p_contacts:[c.id], p_who:c.full_name}); S.ask = null; toast(quietNow() ? 'Set. It goes at 8 AM.' : 'On its way'); redraw(); afterSend(); }catch(e){ toast(e.message); b.disabled = false; } },
@@ -1737,7 +1784,7 @@ const GUIDES = [
   {id:'people', title:'People', intro:'Everyone you know, and what to do next with each one.', s:[
     ['Add a person', 1, ['Tap Add on Today or in CRM.', 'Type their name, then a cell or email. Campaigns need an email.', 'Pick a stage and a lead level if you know them.', 'Tap Save. If your card is a Real estate card, they go to BoldTrail too.']],
     ['Find someone', 0, ['In CRM, search by name, phone, company, tag or note.', 'Or tap a stage, like Active or Past client, to see just those.']],
-    ['Cold, Warm and Hot', 0, ['Open the person and tap a level. It saves right away.', 'It then offers to send the matching email. Nothing goes until you tap Send it.', 'Hot and Warm people show up on your call list.']],
+    ['Cold, Warm and Hot', 0, ['Open the person and tap a level. It saves right away.', 'It then offers to send the matching email. Nothing goes until you tap Send it.', 'Hot and Warm people show up on your call list.', 'Your pick also sets how often they get emails. With no pick, the app sorts them, and their page says why.']],
     ['Follow-ups', 1, ['Open the person.', 'Under Follow up, tap Tomorrow, 3 days, 1 week, or pick a date.', 'It shows on the Calendar now, and on Today when it’s due.', 'Tap Done when you’ve handled it.']],
     ['Tags', 0, ['Pick tags from the dropdown on the person’s page. Tap one to take it off.', 'Not in the list? Pick “Not listed, let me add it”.', 'You can send a campaign to everyone with a tag, like Veteran or Technology.']],
     ['Households', 1, ['Open the person and scroll to Household.', 'Tap Add a spouse or partner.', 'If they’re already in your contacts, use the same email or cell and the two get linked.']]]},
@@ -1750,7 +1797,10 @@ const GUIDES = [
     ['Pause, stop or nudge', 0, ['Under Running, tap Pause to hold a campaign, or Stop to end it.', 'Under Results, Nudge sends one reminder to the people who never answered your form.']],
     ['Birthdays and home updates', 0, ['These go by themselves. The switches are under Goes on its own.', 'Birthday emails go at 9 AM if there’s a birthday on file.', 'Home updates start the morning after someone’s contact info is updated.']],
     ['Send a text', 1, ['CRM, then Campaigns, then Send a text.', 'Change the message if you want. 220 characters is the most.', 'Tap Text me a test to see it on your phone.', 'Check who gets it, then tap the Text button twice.']],
-    ['Who can get a text', 0, ['Only people whose update form says OK to text. Never other agents.', 'One text a day each, 9 AM to 8 PM Central.', 'Replies don’t show in this app. Look for them in BoldTrail.']]]},
+    ['Who can get a text', 0, ['Only people whose update form says OK to text. Never other agents.', 'One text a day each, 9 AM to 8 PM Central.', 'Replies don’t show in this app. Look for them in BoldTrail.']],
+    ['How often people hear from you', 1, ['CRM, then Campaigns. Hot, Warm, Cold and past clients each have their own emails and their own pace.', 'Tap the emails button to read them. Edit is on that page.', 'Pick how often under the groups.', 'Turn a group on, then tap Start it. Turn it off any time and nothing more goes.', 'Emails go just after 9 AM Central.']],
+    ['New and reduced homes', 0, ['Warm people get homes just listed in their areas with their email every two weeks.', 'Hot people get new and reduced homes on Mondays and Thursdays. No new homes, no email.', 'Areas and price come from their portal, or from what they told you, plus $50,000.', 'The homes come from RentCast. It stops at the number of look-ups you pick. The free plan has 50 a month.']],
+    ['Who counts as Hot, Warm or Cold', 0, ['Your pick on their page always wins.', 'Hot: they said now or within 3 months, or they’re new from your websites in the last 30 days.', 'Warm: they said later than that, or they sent a form, sent their info, or can open the client portal.', 'Cold: everyone else. Past clients have their own list.', 'People move by themselves as this changes.']]]},
   {id:'leads', title:'Calls, deals and forms', intro:'The daily work: who to call, who’s under contract, and what clients sent back.', s:[
     ['Work your call list', 1, ['CRM, then Calls.', 'Tap the phone to call.', 'Then tap how it went. Talked brings them back in 7 days, Voicemail in 2, Not now in 30.']],
     ['Who’s on the call list', 0, ['Hot and Warm people with no follow-up set, and anyone whose follow-up is due.', 'They need a phone number on file.']],
@@ -1825,6 +1875,8 @@ const TOURS = [
       {say:'Tap to see how it looks, then Next.', find:() => tq('[data-act=bpv]'), area:() => { const x = tq('[data-act=bpv]'); return x && x.closest('.sec'); }, next:true}, {say:'Tap Save campaign.', find:() => tq('[data-act=bsave]'), done:c => !S.view && C.camps.length > c.n}]},
   {id:'results', g:'camp', title:'Check on a campaign', blurb:'What’s running and who answered.', prep:tCamp, intro:['See what’s going out and what came back. Nothing gets changed.'], outro:['New answers also show on Today under Needs you.'],
     steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), tLook(() => tSec('Goes on its own'), 'These go by themselves. The switches turn them off.', {skip:() => !tSec('Goes on its own')}), tLook(() => tSec('Running'), 'Campaigns still going out. Pause holds one, Stop ends it.', {skip:() => !tSec('Running')}), tLook(() => tSec('Results'), 'How many got it, how many answered and how many opted out. Nudge reminds the ones who didn’t answer.')]},
+  {id:'paces', g:'camp', title:'Set how often people hear from you', blurb:'Hot, Warm and Cold.', prep:() => tCamp() && tHas(C.pace, 'The paces did not load. Try again in a minute.'), intro:['You’ll see the groups and where the switches are. Nothing gets turned on.'], outro:['Turn a group on when you’re ready. It asks once more before it starts.'],
+    steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), tLook('#paces > div', 'Each group, how many people are in it, and how often they get an email.'), tLook('#paces [data-act=clook]', 'This opens the emails that group gets. You can edit them there.'), tLook('#paces [data-pace]', 'This starts or stops a group. Starting asks you to confirm.'), tLook('#paces [data-pday]', 'Change how often here.'), tLook('#pact', 'This decides where people BoldTrail calls Active begin.')]},
   {id:'text', g:'camp', title:'Send a text', blurb:'To people who said OK to text.', prep:() => tCamp() && tHas(C.txt, 'Texts did not load. Try again in a minute.'), intro:['You’ll write a text and can send one to your own phone. This setup stops before it goes to anyone else.'], outro:['The text is still open. Finish it, or tap Close.'],
     steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Send a text.', find:() => tq('[data-act=tsend]'), done:() => !!tq('#tf')}, {say:'Change the message if you want. {first} turns into their first name.', find:() => tq('#tf textarea'), next:true}, tLook(() => { const x = tq('#tf [name=to]'); return x && x.closest('div'); }, 'Only people who said OK to text are listed. You check off who gets it.', {skip:() => !tq('#tf [name=to]')}),
       {say:'Tap this to text yourself a copy. Tap Next to skip.', find:() => tq('#ttest'), next:true}, tLook('#tgo', 'This is the real one. It takes two taps.')]},
@@ -1971,7 +2023,7 @@ function twoTap(b, label, fn){
 /* Changing the level saves at once. The matching email is offered next, and only goes when it is tapped. */
 function setLevel(k){
   const c = S.contacts.find(x => x.id === S.person), on = (c.tags || []).includes(k); S.ask = on ? null : k;
-  savePerson(c, {tags:(c.tags || []).filter(t => !LEVELS.some(l => l[0] === t)).concat(on ? [] : [k])}, LEVELS.find(l => l[0] === k)[1] + (on ? ' off' : ' on'));
+  savePerson(c, {tags:(c.tags || []).filter(t => !LEVELS.some(l => l[0] === t)).concat(on ? [] : [k])}, LEVELS.find(l => l[0] === k)[1] + (on ? ' off' : ' on')).then(() => C.pace && loadPace()).catch(() => {});
 }
 const ACT = {
   tab(b){ S.tab = b.dataset.tab; S.person = null; S.view = null; if(S.tab === 'crm') S.crm = 'contacts'; if(S.tab === 'home'){ S.cur = primary().id; draftCard(); } mark(); window.scrollTo(0, 0); render(); },
