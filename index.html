@@ -206,6 +206,9 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .tbubble.big{position:static;max-height:90vh;overflow:auto;padding:18px}.tbubble h3{margin:0 0 8px;font-size:20px}.tbubble .tstep{font-size:12px;font-weight:700;color:#5E5E5E;margin:0 0 4px}
 .tbubble p{margin:0 0 10px;font-size:16px;font-weight:600;line-height:1.35}.tbubble.big p{font-weight:400}.tbtns{display:flex;justify-content:flex-end;gap:8px}
 .tbtn{min-height:44px;padding:8px 14px;border:0;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:#EAE4DA;color:#1D1D1D}.tbtn.go{background:#0F1620;color:#fff}.tbtn[hidden]{display:none}.touring #toast{z-index:95}
+/* build 31: feedback button, for the owner only */
+.fbk{position:fixed;right:max(12px,calc(50vw - 218px));bottom:calc(66px + env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--deep,var(--acc));display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:6;cursor:pointer}
+.own.hasfb .main{padding-bottom:calc(122px + env(safe-area-inset-bottom))}.own.hasfb .main.tall{padding-bottom:calc(196px + env(safe-area-inset-bottom))}.main.tall~.fbk{bottom:calc(128px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:no-preference){.tring{animation:tpulse 1.4s ease-in-out infinite}@keyframes tpulse{50%{box-shadow:0 0 0 3px #F2B61D,0 0 0 12px rgba(242,182,29,.12)}}}
 </style>
 </head>
@@ -216,7 +219,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 30;
+const BUILD = 31;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -511,6 +514,7 @@ async function ownerBoot(){
   S.user = session.user; start();
 }
 function authScreen(msg){
+  S.boss = false; S.fbDraft = '';
   app.className = 'auth';
   app.innerHTML = `
     <div class="authwrap">
@@ -800,7 +804,7 @@ function render(){
   const card = CARDTABS.some(t => t[0] === S.tab), perCard = S.tab === 'setup' || S.tab === 'design', who = S.tab === 'crm' && S.person && S.contacts.find(c => c.id === S.person);
   if(!who) S.person = null;
   if(S.tab !== 'crm' || who || !VIEWS[S.view] || (S.view === 'make' ? !B : S.view === 'look' ? !PV.id : !W || (W.done && S.view !== 'sent') || (S.view === 'sent' && !W.done))) S.view = null;
-  app.className = 'own';
+  app.className = S.boss ? 'own hasfb' : 'own';
   app.innerHTML = `
     <div class="top">${who || (S.view && S.view !== 'sent') ? '<button class="btn sm" data-act="back" aria-label="Back">‹</button>' : ''}<h1 class="ell">${esc(who ? who.full_name : S.view ? viewTitle() : S.tab === 'home' ? primary().name : TABS.find(t => t[0] === S.tab)[1])}</h1>${S.tab === 'home' ? `<span class="st ${primary().published ? 'closed' : 'network'}">${primary().published ? 'Live' : 'Draft'}</span>` : ''}<span class="grow"></span>
       ${who ? '<button class="btn sm" data-act="editperson">Edit</button>' : ''}
@@ -815,7 +819,7 @@ function render(){
       ${S.tab === 'info' || perCard ? '<button class="btn sm pri" data-act="save">Save</button>' : ''}${S.tab === 'help' ? '' : helpTop(card || who || S.view)}</div>
     ${card ? `<div class="seg">${CARDTABS.map(t => `<button data-act="tab" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>` : ''}
     <div class="main" id="main"></div>
-    <nav class="nav" aria-label="Main"><div>${NAV.map(t => { const on = S.tab === t[0] || (card && t[0] === 'control'); return `<button data-act="tab" data-tab="${t[0]}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${svg(NAVICON[t[0]])}${t[1]}${t[0] === 'today' ? '<i id="nbadge" hidden></i>' : ''}</button>`; }).join('')}</div></nav>`;
+    <nav class="nav" aria-label="Main"><div>${NAV.map(t => { const on = S.tab === t[0] || (card && t[0] === 'control'); return `<button data-act="tab" data-tab="${t[0]}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${svg(NAVICON[t[0]])}${t[1]}${t[0] === 'today' ? '<i id="nbadge" hidden></i>' : ''}</button>`; }).join('')}</div></nav>${fbBtn()}`;
   ({home:tabHome, info:tabInfo, cards:tabCards, setup:tabSetup, design:tabDesign, crm:who ? () => personPage(who) : tabCrm, today:tabToday, clients:tabClients, cal:tabCal, control:tabControl, help:tabHelp})[S.tab]();
   badge();
 }
@@ -1861,7 +1865,29 @@ function showMeSheet(){
   openSheet(`${sheetTop('Show me')}<span class="mute">Pick one and it walks you through on the real screens.</span>${tourList().map(([g, l], i) => `<details ${i ? '' : 'open'}><summary>${esc(g.title)} (${l.length})</summary>${l.map(t => `<button class="smrow" data-id="${t.id}"><b>${esc(t.title)}</b><span class="mute small">${esc(t.blurb)}</span></button>`).join('')}</details>`).join('')}`);
   $('#shclose').onclick = closeSheet; sheetEl.querySelectorAll('.smrow').forEach(b => b.onclick = () => { closeSheet(); startTour(TOURS.find(t => t.id === b.dataset.id)); });
 }
+/* build 31: feedback. Only the owner gets the button. A note becomes a planner task tagged Feedback on this site's own list. The page is a screen name, never a person's name. */
+const FB_AT = {site:'Digital Card', project:'Digital Card', list:''};
+const fbPage = () => S.person ? 'Contact page' : S.view ? VIEWS[S.view][0] : S.tab === 'crm' ? 'CRM ' + (CRMTABS.find(t => t[0] === S.crm) || ['', ''])[1] : TABS.find(t => t[0] === S.tab)[1];
+const fbBtn = () => S.boss ? '<button class="fbk" data-act="feedback" title="Feedback" aria-label="Send feedback"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg></button>' : '';
+async function fbSave(title){
+  const low = v => String(v || '').trim().toLowerCase(), all = need(await sb.from('todo_lists').select('id,name,project_id,todo_projects(name)').eq('owner_id', S.user.id).eq('kind', 'todo').order('sort_order'));
+  const mine = all.filter(l => l.todo_projects && low(l.todo_projects.name) === low(FB_AT.project)), l = mine.find(x => low(x.name) === low(FB_AT.list)) || mine[0] || all.find(x => !x.project_id);
+  if(!l) throw new Error('No To Do list in the planner'); need(await sb.from('todo_items').insert({list_id:l.id, title, source:'Feedback'}));
+}
+function feedbackSheet(){
+  const where = FB_AT.site + ', ' + fbPage();
+  openSheet(`<h2>Feedback</h2><textarea id="fbt" rows="4" maxlength="800" style="font-size:16px" aria-label="Your note" placeholder="What should change?">${esc(S.fbDraft || '')}</textarea>
+    <div class="mute small">From ${esc(where)}. Saves to ${esc(FB_AT.project)} in your planner.</div><div class="err" id="fberr" role="alert"></div>
+    <div class="two"><button class="btn" id="fbno">Cancel</button><button class="btn pri" id="fbok">Send</button></div>`);
+  const t = $('#fbt'), ok = $('#fbok'); t.focus(); t.oninput = () => { S.fbDraft = t.value; }; $('#fbno').onclick = closeSheet;
+  ok.onclick = async () => {
+    const v = t.value.replace(/\s+/g, ' ').trim(); if(!v) return t.focus(); ok.disabled = true; $('#fberr').textContent = '';
+    try{ await fbSave(v + ' — ' + where); S.fbDraft = ''; if(ok.isConnected) closeSheet(); toast('Feedback saved'); }
+    catch(e){ console.error(e); if(ok.isConnected){ ok.disabled = false; $('#fberr').textContent = 'Not sent. Your note is still here, so try again.'; } else toast('Feedback not sent. Tap the button to try again.'); }
+  };
+}
 const HELPACT = {
+  feedback(){ feedbackSheet(); },
   help(){ S.tab = 'help'; S.person = null; S.view = null; mark(); render(); scrollTo(0, 0); }, showme(){ showMeSheet(); }, tourgo(b){ startTour(TOURS.find(t => t.id === b.dataset.id)); },
   htopic(b){ const [g, i] = (b.dataset.k || b.dataset.id).split(':'); $('#hguide').value = g; showGuide(g); const h = $(`#h-${g}-${i}`); h.classList.add('hl'); h.scrollIntoView({block:'start'}); h.focus({preventScroll:true}); }
 };

@@ -36,11 +36,16 @@ form{display:flex;flex-direction:column;gap:8px}details>summary{cursor:pointer;c
 .li .m.full{white-space:normal}.mls{margin:8px 0;font-size:14px}.mls div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.mls dt{color:var(--mute);flex:none}.mls dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}.pics{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.pics a{flex:none}.pics img{height:130px;display:block;border-radius:8px}
 .at{flex:none;font-size:12px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#111;padding:10px 16px;border-radius:10px;font-weight:600;max-width:90vw}
+#fb{position:fixed;right:max(12px,calc(50vw - 218px));bottom:calc(14px + env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--acc);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.hasfb{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+#fbd{width:min(460px,100vw - 16px);border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--bg);color:var(--text)}#fbd::backdrop{background:rgba(5,8,12,.7)}#fbd form{gap:10px}
 </style>
 </head>
 <body>
 <main id="app"><p class="sec mute">Loading…</p></main>
 <div id="toast" role="status" hidden></div>
+<button id="fb" title="Feedback" aria-label="Send feedback" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg></button>
+<dialog id="fbd" aria-label="Feedback"><form method="dialog"><h2>Feedback</h2><textarea id="fbt" rows="4" maxlength="800" aria-label="Your note" placeholder="What should change?"></textarea><p class="mute small" id="fbw"></p><p class="err" id="fberr" role="alert"></p><div class="two"><button class="btn">Cancel</button><button class="btn pri" type="button" id="fbok">Send</button></div></form></dialog>
 <script>
 'use strict';
 /* Chris's side of the client portal. Opened from a contact in Digital Card: portal.html?contact=<contact id>. Uses Digital Card's sign-in. */
@@ -99,7 +104,7 @@ async function boot() {
       const c = S.clients.find(x => x.contact_id === id);
       if (c) S.cur = c.id; else S.add = need(await sb.from('card_contacts').select('id,full_name,email').eq('id', id))[0] || null;
     }
-    draw();
+    draw(); $('#fb').hidden = false; app.classList.add('hasfb');
   } catch (e) { app.innerHTML = `<div class="sec"><h1>Client portal</h1><p>Could not load: ${esc(e.message)}</p><button class="btn pri" onclick="location.reload()">Try again</button></div>`; }
 }
 
@@ -249,6 +254,18 @@ app.addEventListener('click', e => {
     run(b, async () => { const gone = d.del === 'port_clients' ? S.resources.filter(x => x.client_id === d.id && x.path).map(x => x.path) : []; const r = one(await sb.from(d.del).delete().eq('id', d.id).select()); if (d.del === 'port_clients') S.cur = null; if (gone.length) await sb.storage.from('port-files').remove(gone); if (r.path) await sb.storage.from('port-files').remove([r.path]); }, 'Removed');
   }
 });
+/* ---------- feedback: a note becomes a planner task tagged Feedback, on the Client portal list. The page is a screen name, never a client's name. ---------- */
+const fbWhere = () => 'Client portal, ' + (S.cur ? 'Client page' : { clients: 'Clients', everyone: 'For every client', reports: 'Reports' }[S.tab] || 'Your side');
+$('#fb').onclick = () => { $('#fbw').textContent = `From ${fbWhere()}. Saves to Turner Jones Management Group in your planner.`; $('#fberr').textContent = ''; $('#fbd').showModal(); $('#fbt').focus(); };
+$('#fbok').onclick = async e => {
+  const b = e.currentTarget, t = $('#fbt'), v = t.value.replace(/\s+/g, ' ').trim(); if (!v) return t.focus(); b.disabled = true; $('#fberr').textContent = '';
+  try {
+    const all = need(await sb.from('todo_lists').select('id,name,project_id,todo_projects(name)').eq('owner_id', me).eq('kind', 'todo').order('sort_order')), mine = all.filter(l => l.todo_projects?.name === 'Turner Jones Management Group');
+    const l = mine.find(x => x.name === 'Client portal') || mine[0] || all.find(x => !x.project_id); if (!l) throw new Error('No To Do list in the planner');
+    need(await sb.from('todo_items').insert({ list_id: l.id, title: `${v} — ${fbWhere()}`, source: 'Feedback' })); t.value = ''; $('#fbd').close(); toast('Feedback saved');
+  } catch (x) { console.error(x); $('#fberr').textContent = 'Not sent. Your note is still here, so try again.'; }
+  b.disabled = false;
+};
 boot();
 </script>
 </body>
