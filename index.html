@@ -189,7 +189,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 .opt{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-align:left}.opt span{font-size:12px;color:var(--mute);text-align:right}.opt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .bign{display:flex;align-items:center;gap:12px;font-size:15px}.bign b{font:700 44px/1 "Space Grotesk",sans-serif;color:var(--acc)}
 .tk{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}.tk.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.track{height:5px;border-radius:9px;background:var(--chip);margin-top:-2px}.track i{display:block;height:5px;border-radius:9px;background:var(--acc)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.three small{display:block;font-weight:400;font-size:11px;color:var(--mute)}#sheet .rthree .btn{padding:0 4px;line-height:1.2;min-height:52px;flex-direction:column}#sheet .rseg{margin:0}#sheet .rseg button{min-height:40px;font-size:13px}#sheet #rbody{min-height:170px;font-size:16px;line-height:1.4}#sheet #rsubj{font-size:16px}#toast button{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;min-height:40px;margin:-8px 0;padding:0 0 0 12px;cursor:pointer}.li select.rsel{width:auto;flex-shrink:0;min-height:36px}.track{height:5px;border-radius:9px;background:var(--chip);margin-top:-2px}.track i{display:block;height:5px;border-radius:9px;background:var(--acc)}
 .ask{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--panel);border:1px solid var(--acc)}
 .inbox{display:flex;gap:10px;align-items:center;background:#fff;color:#1c1c1c;border-radius:10px 10px 0 0;padding:10px 12px;margin-bottom:-6px;font-size:13px}.inbox i{width:36px;height:36px;flex:none;border-radius:50%;background:#14514A;color:#fff;font:700 13px/36px Inter,sans-serif;text-align:center}.inbox div{min-width:0}.inbox b,.inbox span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inbox span{color:#555}
 .mailpv{border-radius:0 0 10px 10px;overflow:hidden;pointer-events:none;overflow-wrap:anywhere}
@@ -219,7 +219,7 @@ button.chip{cursor:pointer;min-height:32px}button.chip.on{background:var(--acc);
 <script>
 'use strict';
 /* Digital Card + CRM. One file. Bump BUILD on every change. */
-const BUILD = 32;
+const BUILD = 33;
 const APP_NAME = 'Digital Card';
 const SUPABASE_URL = 'https://uqkycimmzuooavqpkzho.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_qhoLJb5qPeJuD41IHe5RPQ_vJ41Vblz';
@@ -256,6 +256,7 @@ function setAccent(c){ const s = document.documentElement.style; s.setProperty('
 function fmtDate(d){ if(!d) return ''; const x = new Date(String(d).length === 10 ? d + 'T12:00:00' : d); if(isNaN(x)) return ''; const o = {month:'short', day:'numeric'}; if(x.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return x.toLocaleDateString(undefined, o); }
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 let toastTimer; function toast(m){ toastEl.textContent = m; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.hidden = true, 2600); }
+function toastUndo(m, undo){ toast(m); clearTimeout(toastTimer); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { toastEl.hidden = true; undo(); }; toastEl.appendChild(b); toastTimer = setTimeout(() => toastEl.hidden = true, 6000); }
 function openSheet(html){ sheetEl.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; sheetEl.hidden = false; }
 function closeSheet(){ sheetEl.hidden = true; sheetEl.innerHTML = ''; delete sheetEl.dataset.lock; }
 sheetEl.addEventListener('click', e => { if(e.target === sheetEl && !sheetEl.dataset.lock) closeSheet(); });
@@ -482,7 +483,7 @@ function exchangeSheet(auto){
    OWNER APP  (sign-in follows "09 Standard – Sign-in & Access")
    ===================================================================== */
 let sb = null;
-const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], forms:[], cur:null, tab:'today', person:null, af:'all', act:[], ports:[], dates:[], pset:null, alerts:null, site:[], cviews:0, boss:false, crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false, view:null, ask:null, q2:''};
+const S = {user:null, people:null, items:[], photos:[], cards:[], contacts:[], forms:[], cur:null, tab:'today', person:null, af:'all', act:[], ports:[], dates:[], pset:null, alerts:null, site:[], cviews:0, rea:null, boss:false, crm:'contacts', stage:'all', q:'', days:7, bt:null, btl:{}, btBusy:false, view:null, ask:null, q2:''};
 let D = null; // working copy of the card being edited
 const RECOVERY = /type=recovery/.test(location.hash);
 /* Shared sign-in across the family apps: the session lives in a cookie on .turnerjonesmgmt.com.
@@ -851,7 +852,7 @@ async function loadAdmin(){
     soft(sb.from('card_events').select('id').eq('kind', 'view').gte('at', dayStart).limit(1000))]);
   if(!S.user) return;
   Object.assign(S, {boss: boss === true, act: act || S.act, forms: forms || S.forms, ports: ports || S.ports, dates: dates || S.dates, pset: pset || S.pset, alerts: alerts || S.alerts, site: site || S.site, cviews: views ? views.length : S.cviews});
-  if(S.boss) await loadCrm();
+  if(S.boss) await Promise.all([loadCrm(), loadRea()]);
   adminAt = Date.now();
 }
 /* Repaint after fresh data, but never under an open form or while something is being typed. */
@@ -862,12 +863,21 @@ function adminRedraw(){
 }
 async function refresh(){ try{ await Promise.all([loadContacts(), loadAdmin()]); }catch{} adminRedraw(); }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && S.user && adminAt && Date.now() - adminAt > 60000){ adminAt = Date.now(); refresh(); } });
+/* The morning list: who to contact today, picked at 6:40 AM. If the database part is not there, S.rea stays null and nothing of it shows. */
+async function loadRea(){
+  const uid = S.user.id, soft = async q => { try{ const x = await q; return x.error ? null : x.data; }catch{ return null; } }, day = dayOf(Date.now());
+  const [set, items, skips, run] = await Promise.all([soft(sb.from('rea_settings').select('*').eq('owner_id', uid).maybeSingle()), soft(sb.from('rea_items').select('*').eq('owner_id', uid).eq('day', day).order('pos')),
+    soft(sb.from('rea_items').select('id,contact_id,acted_at').eq('owner_id', uid).eq('state', 'skip').order('acted_at', {ascending:false})), soft(sb.from('rea_runs').select('picked,err').eq('owner_id', uid).eq('day', day).maybeSingle())]);
+  if(set && items) S.rea = {set, items, skips: skips || [], run}; 
+}
+const reaToday = () => S.rea && S.rea.set.is_on ? S.rea.items.filter(x => x.day === dayOf(Date.now()) && x.state !== 'back' && personOf(x.contact_id)) : [];
+const reaOpen = () => reaToday().filter(x => x.state === 'open');
 function needsYou(){
-  const t = dayOf(Date.now()), open = S.forms.filter(x => x.status === 'new'), formed = new Set(open.map(x => x.contact_id));
+  const t = dayOf(Date.now()), open = S.forms.filter(x => x.status === 'new'), formed = new Set([...open, ...reaToday()].map(x => x.contact_id)); // someone on today's list shows there, not twice
   return {forms: open, fresh: S.contacts.filter(c => c.is_new && !formed.has(c.id)), due: S.contacts.filter(c => c.follow_up_on && c.follow_up_on <= t && !c.is_new && !formed.has(c.id)).sort((a, b) => a.follow_up_on.localeCompare(b.follow_up_on)),
     dates: S.dates.filter(e => dayOf(e.starts_at) === t)};
 }
-function badge(){ const el = $('#nbadge'); if(!el) return; const n = needsYou(), k = n.forms.length + n.fresh.length + n.due.length; el.hidden = !k; el.textContent = k > 99 ? '99+' : k; if(navigator.setAppBadge) (k ? navigator.setAppBadge(k) : navigator.clearAppBadge()).catch(() => {}); }
+function badge(){ const el = $('#nbadge'); if(!el) return; const n = needsYou(), k = n.forms.length + n.fresh.length + n.due.length + reaOpen().length; el.hidden = !k; el.textContent = k > 99 ? '99+' : k; if(navigator.setAppBadge) (k ? navigator.setAppBadge(k) : navigator.clearAppBadge()).catch(() => {}); }
 const li = (t, m, end = '', o = {}) => `<div class="li">${o.pre || ''}${o.act ? `<button class="grow" data-act="${o.act}" data-id="${esc(o.id || '')}">` : '<div class="grow">'}<div class="t"><b class="ell">${esc(t)}</b>${o.tag || ''}</div><div class="m${o.full ? ' full' : ''}">${esc(m)}</div>${o.act ? '</button>' : '</div>'}${end}</div>`;
 const lvTag = c => { const l = c && levelOf(c); return l ? `<span class="st ${l[0]}">${l[1]}</span>` : ''; };
 const reach = c => c.phone ? `<a class="ico" href="${esc(href('call', c.phone))}" aria-label="Call ${esc(c.full_name)}">${svg('call', 18)}</a><a class="ico" href="${esc(href('text', c.phone))}" aria-label="Text ${esc(c.full_name)}">${svg('text', 18)}</a>` : c.email ? `<a class="ico" href="${esc(href('email', c.email))}" aria-label="Email ${esc(c.full_name)}">${svg('email', 18)}</a>` : '';
@@ -898,10 +908,66 @@ function tabToday(){
     n.forms.slice(0, cap).map(x => li((S.contacts.find(c => c.id === x.contact_id) || {}).full_name || x.name, FORMS[x.kind] + (x.data && x.data.Areas ? ': ' + x.data.Areas : x.data && x.data.Score ? ', score ' + x.data.Score : ''), '<button class="btn sm pri" data-act="crmto" data-crm="forms">Review</button>')), more(n.forms.length, 'forms'),
     n.fresh.slice(0, cap).map(c => li(c.full_name, srcLine(c) + ', ' + ago(c.created_at), reach(c), {act:'open', id:c.id, tag:lvTag(c)})), more(n.fresh.length, 'calls'),
     n.due.slice(0, cap).map(c => li(c.full_name, 'Follow up ' + (c.follow_up_on < dayOf(Date.now()) ? 'was due ' + fmtDate(c.follow_up_on) : 'today'), reach(c) + `<button class="btn sm" data-act="fdone" data-id="${c.id}">Done</button>`, {act:'open', id:c.id, tag:lvTag(c)})), more(n.due.length, 'calls'));
-  main().innerHTML = `${todayCard()}<div class="sec"><h2>Needs you</h2><div>${rows.filter(Boolean).join('') || '<p class="mute" style="margin:6px 0">All caught up.</p>'}</div></div>
+  main().innerHTML = `${todayCard()}${reaBox()}<div class="sec"><h2>Needs you</h2><div>${rows.filter(Boolean).join('') || '<p class="mute" style="margin:6px 0">All caught up.</p>'}</div></div>
     <div class="sec" style="border:0"><h2>Activity</h2><div class="chips">${AF.map(a => `<button class="chip ${S.af === a[0] ? 'on' : ''}" data-act="af" data-k="${a[0]}">${a[1]}</button>`).join('')}</div><div id="alist"></div></div>`;
   if($('#tqr')) drawQR($('#tqr'), cardUrl(primary().slug), 276).catch(() => { const b = $('.tcqr'); if(b) b.textContent = 'Show QR'; });
   drawActivity();
+}
+const REATAG = {new:['active', 'New'], hot:['tj-hot', 'Hot'], warm:['tj-warm', 'Warm'], past:['past', 'Past client']}, reaTag = x => REATAG[x.tag] ? `<span class="st ${REATAG[x.tag][0]}">${REATAG[x.tag][1]}</span>` : '';
+const reaWord = (x, k) => (x.mine || {})[k] ?? x[k];
+const reaHref = (x, c, k) => { const b = encodeURIComponent(reaWord(x, k).replace(/\n/g, '\r\n')); return k === 'sms' ? href('text', c.phone) + (b ? '?&body=' + b : '') : href('email', realMail(c)) + (b ? `?subject=${encodeURIComponent(reaWord(x, 'subject'))}&body=${b}` : ''); };
+const reaCell = c => digits(c.phone).length >= 10;
+function reaBox(){
+  if(!S.rea || !S.rea.set.is_on) return ''; const l = reaOpen();
+  const go = x => { const c = personOf(x.contact_id), n = esc(c.full_name), i = (k, h, w) => `<a class="ico" href="${esc(h)}" aria-label="${w} ${n}">${svg(k, 18)}</a>`;
+    return (x.is_letter ? `<button class="ico" style="border:0" data-act="reaopen" data-id="${x.id}" aria-label="Letter for ${n}">${svg('note', 18)}</button>` : (reaCell(c) ? x.no_text ? i('call', href('call', c.phone), 'Call') : i('text', reaHref(x, c, 'sms'), 'Text') : '') + (realMail(c) ? i('email', reaHref(x, c, 'mail'), 'Email') : ''))
+      + `<button class="btn sm" data-act="readone" data-id="${x.id}" aria-label="Done with ${n}">Done</button>`; };
+  return `<div class="sec" id="rea"><h2>Contact today${l.length ? ` (${l.length})` : ''}</h2><div>${l.map(x => li(personOf(x.contact_id).full_name, x.short, go(x), {act:'reaopen', id:x.id, tag:reaTag(x)})).join('')
+    || `<p class="mute" style="margin:6px 0">${S.rea.run ? reaToday().length ? 'All done for today. ' : 'Nobody to contact today. ' : ''}The next list is ready by 7 AM.</p>`}</div></div>`;
+}
+function reaSheet(id, mode){
+  const x = S.rea.items.find(k => k.id === id), c = x && personOf(x.contact_id); if(!c) return;
+  const ways = x.is_letter ? ['letter'] : [reaCell(c) && !x.no_text && 'sms', realMail(c) && 'mail'].filter(Boolean); mode = ways.includes(mode) ? mode : ways[0]; const name = {sms:'text', mail:'email', letter:'letter'};
+  openSheet(`${sheetTop(c.full_name).replace('</h2>', `</h2>${reaTag(x)}`)}<div class="mute">${esc(x.why)}</div>
+    ${x.is_letter ? '<div class="mute small">No name, phone or email came with it, so this is a letter to mail or drop off.</div>' : x.no_text ? '<div class="mute small">They said no to texts.</div>' : ''}
+    ${ways.length > 1 ? `<div class="seg rseg">${ways.map(k => `<button data-way="${k}" class="${k === mode ? 'on' : ''}" aria-pressed="${k === mode}">${k === 'sms' ? 'Text' : 'Email'}</button>`).join('')}</div>` : ''}
+    ${!mode ? '' : `${x[mode] ? '' : `<div class="mute small">${S.rea.run && /limit/i.test(S.rea.run.err || '') ? 'Your monthly limit for writing is used up' : 'There’s no draft for this one'}, so type your own.</div>`}
+    ${mode === 'mail' ? `<input type="text" id="rsubj" maxlength="120" placeholder="Subject" aria-label="Subject" value="${esc(reaWord(x, 'subject'))}">` : ''}<textarea id="rbody" maxlength="2000" aria-label="Your ${name[mode]}">${esc(reaWord(x, mode))}</textarea>
+    ${mode === 'letter' ? '<button class="btn pri" id="rgo">Copy the letter</button>' : '<a class="btn pri" id="rgo"></a>'}`}
+    ${x.no_text && reaCell(c) ? `<a class="btn" href="${esc(href('call', c.phone))}">Call</a>` : ''}
+    <div class="three rthree"><button class="btn" id="rdone">Done</button><button class="btn" id="rlater">Later<small>Tomorrow’s list</small></button><button class="btn" id="rskip">Skip<small>Off the list for good</small></button></div>`);
+  $('#shclose').onclick = closeSheet; const go = $('#rgo'), body = $('#rbody'), subj = $('#rsubj'), aim = () => { if(go && mode !== 'letter'){ go.href = reaHref(x, c, mode); go.textContent = mode === 'sms' ? 'Open in Messages' : 'Open in Mail'; } }; aim();
+  const keep = (k, v) => { (x.mine = x.mine || {})[k] = v; aim(); }; if(body) body.oninput = () => keep(mode, body.value); if(subj) subj.oninput = () => keep('subject', subj.value);
+  sheetEl.querySelectorAll('[data-way]').forEach(b => b.onclick = () => reaSheet(id, b.dataset.way));
+  if(mode === 'letter') go.onclick = async () => { try{ await navigator.clipboard.writeText(body.value); toast('Letter copied'); }catch{ toast('Copy failed. Select the letter and copy it.'); } };
+  $('#rdone').onclick = () => reaAsk(id); $('#rlater').onclick = e => reaDo(id, 'later', null, e.target); $('#rskip').onclick = e => reaDo(id, 'skip', null, e.target);
+}
+function reaAsk(id){
+  const x = S.rea.items.find(k => k.id === id), c = x && personOf(x.contact_id); if(!c) return;
+  openSheet(`${sheetTop(c.full_name).replace('</h2>', `</h2>${reaTag(x)}`)}<div>How did it go?</div><div class="three rthree">${[[7, 'We talked'], [2, 'Left a message'], [30, 'Not now']].map(o => `<button class="btn" data-log="${o[0]}">${o[1]}<small>Next in ${o[0]} days</small></button>`).join('')}</div>`);
+  $('#shclose').onclick = closeSheet; sheetEl.querySelectorAll('[data-log]').forEach(b => b.onclick = () => reaDo(id, 'done', +b.dataset.log, b));
+}
+let reaSync; // a logged call goes to BoldTrail once the time to undo it is over
+async function reaDo(id, act, days, b){
+  const x = S.rea.items.find(k => k.id === id) || S.rea.skips.find(k => k.id === id), c = x && personOf(x.contact_id); if(!c) return; if(b) b.closest('.three, .li').querySelectorAll('button').forEach(k => k.disabled = true);
+  const r = await sb.rpc('rea_act', days ? {p_item:id, p_do:act, p_days:days} : {p_item:id, p_do:act}); if(r.error){ toast(r.error.message); if(b && b.isConnected) b.closest('.three, .li').querySelectorAll('button').forEach(k => k.disabled = false); return; }
+  Object.assign(c, {follow_up_on:r.data.follow_up_on, is_new:r.data.is_new}); const mine = S.rea.items.find(k => k.id === id); if(mine) mine.state = act === 'undo' ? 'open' : act;
+  if(act === 'back') S.rea.items.forEach(k => { if(k.contact_id === c.id && k.state === 'skip') k.state = 'back'; });
+  S.rea.skips = act === 'skip' ? [{id, contact_id:c.id}, ...S.rea.skips] : S.rea.skips.filter(k => k.contact_id !== c.id);
+  clearTimeout(reaSync); if(r.data.noted){ C.calls[c.id] = new Date().toISOString(); reaSync = setTimeout(() => btSync(false, true), 7000); }
+  if(b && !sheetEl.hidden) closeSheet(); badge(); if(!S.person && S.tab === 'today') tabToday(); else if(S.tab === 'control') tabControl();
+  if(act === 'undo') toast('Put back'); else if(act === 'back') toast('They can be on the list again');
+  else toastUndo(act === 'done' ? 'Logged. Next follow-up ' + fmtDate(c.follow_up_on) : act === 'later' ? 'Moved to tomorrow’s list' : 'Skipped for good', () => reaDo(id, 'undo'));
+}
+function reaControl(){
+  if(!S.rea) return ''; const s = S.rea.set, k = S.rea.skips.filter((x, i, a) => personOf(x.contact_id) && a.findIndex(y => y.contact_id === x.contact_id) === i);
+  const sel = (n, l, o) => `<select class="rsel" data-rea="${n}" aria-label="${l}">${o.map(v => `<option value="${v}" ${s[n] === v ? 'selected' : ''}>${n === 'cap_usd' ? '$' : ''}${v}</option>`).join('')}</select>`;
+  return `<div class="sec" id="reaset"><h2>Contact today</h2><div>${li('Make the list', 'New every morning, on Today by 7 AM', sw('rea', s.is_on, 'Make the list'))}${li('Most people on it', 'Never other agents', sel('size', 'Most people on the list', [3, 4, 5]))}${li('Monthly limit for writing', 'Past it, you still get the list, without drafts', sel('cap_usd', 'Monthly limit for writing', [2, 5, 10]), {full:true})}</div></div>
+    ${s.is_on || k.length ? `<div class="sec" id="reaskip"><h2>Skipped people${k.length ? ` (${k.length})` : ''}</h2><div>${k.map(x => li(personOf(x.contact_id).full_name, 'Never on the list', `<button class="btn sm" data-act="reaback" data-id="${x.id}" aria-label="Put ${esc(personOf(x.contact_id).full_name)} back">Put back</button>`)).join('') || '<p class="mute" style="margin:6px 0">Nobody. Open someone on the list and tap Skip.</p>'}</div></div>` : ''}`;
+}
+async function reaSet(t){
+  const k = t.dataset.rea, v = +t.value, old = S.rea.set[k]; t.disabled = true; const r = await sb.from('rea_settings').update({[k]:v}).eq('owner_id', S.user.id);
+  if(r.error){ t.value = old; toast(r.error.message); } else { S.rea.set[k] = v; toast('Saved'); } t.disabled = false; t.blur();
 }
 function drawActivity(){
   const el = $('#alist'); if(!el) return; const today = dayOf(Date.now()), v = (S.site.find(d => d.day === today) || {}).visits || 0;
@@ -1031,7 +1097,7 @@ function tabControl(){
   const a = S.alerts || {}, re = S.cards.find(c => c.type === 'Real estate'), t = S.bt && S.bt.last_run;
   const link = (n, m, act, id) => li(n, m, `<button class="btn sm" data-act="${act}" data-tab="${id}" data-crm="${id}" aria-label="Open ${esc(n)}">Open</button>`);
   main().innerHTML = `${S.boss && S.alerts ? `<div class="sec"><h2>Alerts</h2><div>${li('Alerts on this phone', 'Checking…', sw('phone', false, 'Alerts on this phone'), {full:true}).replace('class="m full"', 'class="m full" id="pushline"')}
-      ${li('New lead or form', 'Right away', sw('leads', a.leads, 'New lead or form alerts'))}${li('Client opens the portal', 'Always shows in Activity either way', sw('clients', a.clients, 'Client portal alerts'))}${li('Morning list', 'Follow-ups and dates, 7 AM', sw('morning', a.morning, 'Morning list'))}</div></div>` : ''}
+      ${li('New lead or form', 'Right away', sw('leads', a.leads, 'New lead or form alerts'))}${li('Client opens the portal', 'Always shows in Activity either way', sw('clients', a.clients, 'Client portal alerts'))}${li('Morning list', S.rea && S.rea.set.is_on ? 'Who to contact, and dates, 7 AM' : 'Follow-ups and dates, 7 AM', sw('morning', a.morning, 'Morning list'))}</div></div>` : ''}${reaControl()}
     <div class="sec"><h2>Switches</h2><div>${S.bt ? li('BoldTrail sync', S.btBusy ? 'Syncing…' : S.bt.last_error || (t ? 'Last run ' + ago(t) + ', no errors' : 'Not synced yet'), `<button class="btn sm" data-act="btsync2" ${S.btBusy ? 'disabled' : ''}>Sync now</button>`) : ''}
       ${S.boss && S.pset ? li('Homes in the client portal', S.pset.listings_on ? 'On' : 'Off until the MLS says yes', sw('homes', S.pset.listings_on, 'Homes in the client portal')) : ''}
       ${re ? li(re.name + ' card', re.published ? 'Live' : 'Hidden from visitors', sw('card', re.published, re.name + ' card live')) : ''}</div></div>
@@ -1065,6 +1131,7 @@ async function flip(t){
       need(await sb.from('port_settings').update({listings_on:on}).eq('owner_id', S.user.id)); S.pset.listings_on = on; toast(on ? 'Homes are on in the portal' : 'Homes are off in the portal');
     } else if(k === 'card'){
       const c = S.cards.find(x => x.type === 'Real estate'), x = need(await sb.from('card_profiles').update({published:on}).eq('id', c.id).select().single()); Object.assign(c, x); if(D && D.id === c.id) D.published = on; toast(on ? 'Card is live' : 'Card is hidden');
+    } else if(k === 'rea'){ need(await sb.from('rea_settings').update({is_on:on}).eq('owner_id', S.user.id)); S.rea.set.is_on = on; badge(); toast(on ? 'On. The next list is ready by 7 AM.' : 'The list is off');
     } else { need(await sb.from('card_alerts').update({[k]:on}).eq('owner_id', S.user.id)); S.alerts[k] = on; toast('Saved'); }
     if(k !== 'phone' && S.tab === 'control') tabControl();
   }catch(e){ t.checked = !on; toast(e.message || 'Could not save'); }
@@ -1802,6 +1869,8 @@ const GUIDES = [
     ['New and reduced homes', 0, ['Warm people get homes just listed in their areas with their email every two weeks.', 'Hot people get new and reduced homes on Mondays and Thursdays. No new homes, no email.', 'Areas and price come from their portal, or from what they told you, plus $50,000.', 'The homes come from RentCast. It stops at the number of look-ups you pick. The free plan has 50 a month.']],
     ['Who counts as Hot, Warm or Cold', 0, ['Your pick on their page always wins.', 'Hot: they said now or within 3 months, or they’re new from your websites in the last 30 days.', 'Warm: they said later than that, or they sent a form, sent their info, or can open the client portal.', 'Cold: everyone else. Past clients have their own list.', 'People move by themselves as this changes.']]]},
   {id:'leads', title:'Calls, deals and forms', intro:'The daily work: who to call, who’s under contract, and what clients sent back.', s:[
+    ['Contact today', 1, ['Each morning Today shows up to 5 people to contact, and why. New leads are first, then follow-ups due, then Hot and Warm people, then past clients and others you haven’t talked to in a while.', 'Tap Text or Email. Your phone opens it with the draft filled in. Nothing goes out until you press send there.', 'Tap a name to read or change the draft first.', 'Tap Done and pick how it went. That logs it and sets the next follow-up.']],
+    ['Skip someone, or put them back', 0, ['Open the person on the list. Later puts them on tomorrow’s list. Skip takes them off for good.', 'Tapped the wrong one? Undo shows for a few seconds.', 'Control lists everyone you skipped. Tap Put back any time.', 'Other agents are never on the list.', 'The switch, how many people, and the monthly limit for writing are on Control too.']],
     ['Work your call list', 1, ['CRM, then Calls.', 'Tap the phone to call.', 'Then tap how it went. Talked brings them back in 7 days, Voicemail in 2, Not now in 30.']],
     ['Who’s on the call list', 0, ['Hot and Warm people with no follow-up set, and anyone whose follow-up is due.', 'They need a phone number on file.']],
     ['Add a deal', 1, ['CRM, then Deals, then Add a deal.', 'Type the client’s name and pick them.', 'Add the address, inspection and closing dates, then Save. They move to Contract.']],
@@ -1816,7 +1885,7 @@ const GUIDES = [
     ['Phone alerts', 1, ['Control, at the top.', 'Turn on Alerts on this phone, and allow notifications when it asks.', 'Pick what buzzes: new leads and forms, clients opening the portal, or the 7 AM morning list.']],
     ['BoldTrail sync', 0, ['It runs by itself. Control shows the last run, and Sync now runs it again.', 'Deleting someone here doesn’t delete them in BoldTrail.']]]}
 ];
-const HOTTOPICS = ['card:0', 'people:0', 'camp:0', 'camp:7', 'leads:5', 'client:0'];
+const HOTTOPICS = ['card:0', 'people:0', 'camp:0', 'camp:7', 'leads:0', 'leads:7', 'client:0'];
 
 /* ---- guided setups ----
    say: what to do. find: the item to light. area: a bigger box that stays usable, like a whole form. done: true once the step is finished; without it, the step ends when the next item shows up.
@@ -1880,6 +1949,10 @@ const TOURS = [
   {id:'text', g:'camp', title:'Send a text', blurb:'To people who said OK to text.', prep:() => tCamp() && tHas(C.txt, 'Texts did not load. Try again in a minute.'), intro:['You’ll write a text and can send one to your own phone. This setup stops before it goes to anyone else.'], outro:['The text is still open. Finish it, or tap Close.'],
     steps:[tNav('crm', 'CRM'), tCrm('camp', 'Campaigns'), {say:'Tap Send a text.', find:() => tq('[data-act=tsend]'), done:() => !!tq('#tf')}, {say:'Change the message if you want. {first} turns into their first name.', find:() => tq('#tf textarea'), next:true}, tLook(() => { const x = tq('#tf [name=to]'); return x && x.closest('div'); }, 'Only people who said OK to text are listed. You check off who gets it.', {skip:() => !tq('#tf [name=to]')}),
       {say:'Tap this to text yourself a copy. Tap Next to skip.', find:() => tq('#ttest'), next:true}, tLook('#tgo', 'This is the real one. It takes two taps.')]},
+  {id:'list', g:'leads', title:'Work your morning list', blurb:'Who to contact today, with the message drafted.', prep:() => tHas(S.rea, 'The list did not load. Try again in a minute.'), intro:['See how the list works. Nothing gets sent or logged.'], outro:['The list is new every morning by 7 AM.'],
+    steps:[tNav('today', 'Today'), tLook('#rea', 'These are the people to contact today, and why.', {skip:() => !tq('#rea')}), tLook('#rea .ico', 'This opens the message on your phone, already written. You press send there.', {skip:() => !tq('#rea .ico')}), {say:'Tap a name.', find:() => tq('#rea [data-act=reaopen]'), skip:() => !tq('#rea [data-act=reaopen]') && !tq('#rdone'), done:() => !!tq('#rdone')},
+      tLook('#rbody', 'Read it, and change anything you want.', {skip:() => !tq('#rbody')}), tLook('.rthree', 'Done asks how it went. Later is tomorrow’s list. Skip takes them off for good.', {skip:() => !tq('.rthree')}), {say:'Tap Close.', find:() => tq('#shclose'), skip:() => sheetEl.hidden, done:() => sheetEl.hidden},
+      tNav('control', 'Control'), tLook('#reaset', 'Turn the list on or off here. Pick how many people, and the most you’ll spend a month on the writing.'), tLook('#reaskip', 'Anyone you skip shows here, so you can put them back.', {skip:() => !tq('#reaskip')})]},
   {id:'calls', g:'leads', title:'Work your call list', blurb:'Call, then tap how it went.', intro:['See how the list works. Nothing gets logged.'], outro:['Mark people Hot or Warm to keep this list full.'],
     steps:[tNav('crm', 'CRM'), tCrm('calls', 'Calls'), tLook(() => tSec('Call today'), 'Hot and Warm people show here, and anyone whose follow-up is due.'), tLook('.fcard .ico', 'Tap the phone to call.', {skip:() => !tq('.fcard .ico')}), tLook('.fcard .three', 'Then tap how it went. Talked brings them back in 7 days, Voicemail in 2, Not now in 30.', {skip:() => !tq('.fcard .three')}), tLook(() => tSec('Coming up'), 'Follow-ups you’ve already set.')]},
   {id:'deal', g:'leads', title:'Add a deal', blurb:'Track inspection and closing dates.', prep:c => { c.n = C.deals.length; return tCamp() && tPpl(); }, intro:['Use a real deal. It saves, and the client moves to Contract.'], outro:['When it closes, tap Closed on the deal. It offers the survey and the yearly anniversary email.'],
@@ -2048,6 +2121,7 @@ const ACT = {
   stage(b){ S.stage = b.dataset.stage; tabContacts(); },
   days(b){ S.days = +b.dataset.days; tabInsights(); },
   open(b, e){ if(e.target.closest('a')) return; S.tab = 'crm'; S.person = b.dataset.id; S.view = null; S.ask = null; mark(); window.scrollTo(0, 0); render(); },
+  reaopen(b){ reaSheet(b.dataset.id); }, readone(b){ reaAsk(b.dataset.id); }, reaback(b){ reaDo(b.dataset.id, 'back', null, b); },
   addcontact(){ contactSheet(null); },
   async formlink(b){ try{ await navigator.clipboard.writeText(formUrl(b.dataset.k)); toast('Link copied'); }catch{ toast('Copy failed. Open the form and copy its address.'); } },
   formdone(b){ formSave(b, x => formSet(x, {status:'done'}), 'Done'); },
@@ -2125,7 +2199,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
-  if(t.dataset.sw) flip(t);
+  if(t.dataset.sw) flip(t); else if(t.dataset.rea) reaSet(t);
   else if(t.id === 'pick'){ S.cur = t.value; draftCard(); render(); }
   else if(t.id === 'tcard') setPrimary(t.value).then(ok => { t.blur(); if(S.tab === 'today'){ tabToday(); if(ok) toast(primary().name + ' is your active card'); } });
   else if(t.dataset.f === 'accent' && S.tab === 'design') tabDesign();
